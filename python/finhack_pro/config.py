@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 
 import yaml
 from loguru import logger
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -108,16 +108,67 @@ class DataConfig(BaseModel):
     free_stockdb_port: int = 7899
     default_start: str = "2020-01-01"
     default_end: str = "2024-12-31"
+    # 数据根目录（单一落盘入口）。非空时 warehouse_dir / cache_dir / duckdb_path
+    # 一律从它派生，禁止各脚本各自拼 cwd 相对路径（会随运行目录漂移并写进系统盘）。
+    # 由 .env 的 FINHACK_DATA__DATA_ROOT 提供本机值；仓库内不写死绝对路径。
+    data_root: str = ""
+    duckdb_path: str = ""        # 空时派生为 <data_root>/market.duckdb
     akshare_hist_api: str = "tx"  # akshare 日线端点：tx=腾讯证券(默认，绕开东财封锁) / em=东方财富
-    sources: List[str] = []       # 显式数据源优先级列表
+    sources: List[str] = []       # 显式数据源优先级列表（非空时 mode 不生效）
     custom_source: str = ""       # 用户自定义数据源类（须继承 BaseDataSource）
+
+    #: 数据源模式（二选一，决定默认源链）：
+    #:   "api"   轻量模式（默认）：走在线行情 API，不依赖本地引擎，
+    #:           Web 端/笔记本开箱可用。
+    #:   "local" 本地化模式：走 stockdb 全量本地数据（需先同步数据并启动引擎），
+    #:           离线可用、全市场扫描快；API 仅作兜底。
+    #:   "online" 在线模式（可选）：走 stockdb 在线 MCP（免本地引擎，但需账号验证、
+    #:           有速率限制、不承担批量历史 K 线）；API 作兜底。
+    #: 显式配置 data.sources 时以 sources 为准。
+    mode: str = "api"
+    #: local 模式下的本地引擎源名（注册中心里的名字）
+    local_source: str = "free_stockdb"
+    #: stockdb 在线 MCP 地址（mode="online" 时使用）。
+    #: 上游给的是整数形式 IPv4 http://1783355894:7898/mcp（=106.75.217.246），
+    #: Python 的 getaddrinfo 不认整数形式，故默认写点分地址。
+    stockdb_online_url: str = "http://106.75.217.246:7898/mcp"
+
+    def resolved_sources(self) -> List[str]:
+        """默认源链。
+
+        - 显式 sources 优先（专家配置，不再猜测）
+        - local：本地引擎 → 仓库 → API 兜底（引擎没起/缺票时不至于断链）
+        - api：只用在线源，**不碰本地引擎**（轻量场景不该因引擎未启动而变慢或报错）
+        - online：优先 stockdb 在线 MCP（需账号验证），失败后回退 API 源
+
+        api 首选新浪而非东财：东财端点在国内网络常被反爬直接断开
+        （RemoteDisconnected），腾讯端点在新版 akshare 上解析不稳，新浪实测可用。
+        """
+        if self.sources:
+            return list(self.sources)
+        if self.mode == "local":
+            return [self.local_source, "warehouse", "akshare_sina"]
+        if self.mode == "online":
+            # 在线 MCP 需账号验证且有速率限制，故保留 API 兜底
+            return ["stockdb_online", "akshare_sina"]
+        return ["akshare_sina", "akshare_em", "akshare_tx"]
+
+    @field_validator("mode")
+    @classmethod
+    def _check_mode(cls, v: str) -> str:
+        """mode 拼错会静默退回 api 链 —— 用户以为在用本地全量数据，其实在打 API。"""
+        v = (v or "api").strip().lower()
+        if v not in ("api", "local", "online"):
+            raise ValueError(f"data.mode 只能是 'api' / 'local' / 'online'，收到 {v!r}")
+        return v
 
 
 class BacktestConfig(BaseModel):
     """回测配置"""
     initial_capital: float = 1_000_000.0
     commission_rate: float = 0.0003  # 佣金费率 万三
-    stamp_tax_rate: float = 0.001  # 印花税 千一(仅卖出)
+    #: None = 按成交日查表（2023-08-28 起卖出单边 0.05%），显式值则固定
+    stamp_tax_rate: Optional[float] = None
     slippage: float = 0.001  # 滑点
     benchmark: str = "000300.SH"  # 沪深300作为基准
 
@@ -182,7 +233,32 @@ class FinhackProConfig(BaseSettings):
         env_nested_delimiter="__",
         case_sensitive=False,
         extra="ignore",  # 忽略未知字段，避免YAML解析错误
+        # 本机数据根目录写在仓库根 .env（已被 .gitignore 忽略）。
+        # 用绝对路径定位，避免脚本从不同 cwd 启动时读不到。
+        env_file=str(Path(__file__).resolve().parents[2] / ".env"),
+        env_file_encoding="utf-8",
     )
+
+    @model_validator(mode="after")
+    def _apply_data_root(self) -> "FinhackProConfig":
+        """配置了 data_root 时，所有数据落盘路径统一从它派生。
+
+        这是**唯一**的路径解析点：WebUI、采集脚本、DuckDB 同步都走同一份配置，
+        不再各自拼 ``data/warehouse`` 之类的相对路径。显式配置 data_root 时
+        会覆盖 YAML 里的 warehouse_dir/cache_dir —— 刻意为之，避免两套口径。
+        """
+        root = (self.data.data_root or "").strip()
+        if not root:
+            return self
+        base = Path(root).expanduser().resolve()
+        self.data.warehouse_dir = str(base / "warehouse")
+        self.data.cache_dir = str(base / "cache")
+        duck = (self.data.duckdb_path or "").strip()
+        if not duck:
+            self.data.duckdb_path = str(base / "market.duckdb")
+        elif not Path(duck).is_absolute():
+            self.data.duckdb_path = str(base / duck)
+        return self
 
     # 运行环境: backtest / paper / live
     environment: str = "backtest"
@@ -270,6 +346,23 @@ def get_config(config_path: Optional[str] = None, force_reload: bool = False) ->
         else:
             _global_config = FinhackProConfig()
     return _global_config
+
+
+def require_data_root() -> Path:
+    """返回已配置的数据根目录。
+
+    未配置时**直接报错**，不回退到 cwd 相对路径 —— 静默回退会让行情仓库、
+    DuckDB、缓存悄悄写进系统盘，且随脚本启动目录漂移。
+    """
+    root = (get_config().data.data_root or "").strip()
+    if not root:
+        raise RuntimeError(
+            "未配置数据根目录：请在仓库根 .env 写入 "
+            "FINHACK_DATA__DATA_ROOT=<非系统盘的绝对路径>，再运行数据任务。"
+        )
+    path = Path(root).expanduser().resolve()
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def set_global_config(config: FinhackProConfig) -> None:

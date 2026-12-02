@@ -22,6 +22,7 @@
 """
 from __future__ import annotations
 
+import builtins as _builtins
 from typing import Any, Dict, List, Optional
 
 from finhack_pro.backtest.runner import BacktestRunner
@@ -36,6 +37,62 @@ from finhack_pro.utils.logger import get_logger
 from finhack_pro.workshop.security import PackageScanner, SecurityIssue
 
 logger = get_logger(__name__)
+
+
+#: exec 沙箱允许导入的模块（策略计算常用，且无法触达文件/网络/进程）。
+_SAFE_IMPORT_MODULES = {
+    "math", "statistics", "decimal", "fractions", "random", "bisect", "heapq",
+    "datetime", "collections", "itertools", "functools", "typing", "dataclasses",
+    "enum", "re", "json", "string",
+    "numpy", "pandas",
+}
+
+#: exec 沙箱可用的内建函数白名单。
+_SAFE_BUILTIN_NAMES = (
+    "abs", "all", "any", "bool", "dict", "divmod", "enumerate", "filter",
+    "float", "format", "frozenset", "int", "isinstance", "issubclass", "iter",
+    "len", "list", "map", "max", "min", "next", "pow", "print", "range",
+    "reversed", "round", "set", "slice", "sorted", "str", "sum", "tuple", "zip",
+    "Exception", "ValueError", "TypeError", "KeyError", "IndexError",
+    "ZeroDivisionError", "ArithmeticError", "StopIteration", "RuntimeError",
+    "AttributeError", "NotImplementedError", "AssertionError", "StopAsyncIteration",
+    "object", "super", "property", "staticmethod", "classmethod",
+    "__build_class__",
+)
+
+
+def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
+    """受限导入：只放行白名单模块，其余直接 ImportError。
+
+    为什么不干脆不给 __import__：工坊模板普遍写 `import numpy as np`，
+    完全禁用会让所有正常策略失效；放行内置 __import__ 又等于沙箱作废
+    （`__import__('os')` 一条就够了）。
+    """
+    root = str(name).split(".")[0]
+    if level != 0 or root not in _SAFE_IMPORT_MODULES:
+        raise ImportError(f"策略沙箱不允许导入模块: {name}")
+    return _builtins.__import__(name, globals, locals, fromlist, level)
+
+
+def _build_safe_builtins() -> Dict[str, Any]:
+    """构造显式 __builtins__ 白名单。
+
+    关键点：如果 exec 的 globals 里没有 `__builtins__` 键，CPython 会自动注入
+    **完整的内置命名空间**——于是 `open` / `__import__` / `eval` 全都在手边，
+    AST 黑名单再严也只是"劝退"。显式给一个 dict 才真正关掉这扇门。
+    """
+    safe: Dict[str, Any] = {
+        "__import__": _safe_import,
+        "open": None,  # 显式置空，防止任何未预料路径拿到文件句柄
+    }
+    for name in _SAFE_BUILTIN_NAMES:
+        if hasattr(_builtins, name):
+            safe[name] = getattr(_builtins, name)
+    return safe
+
+
+#: 单例即可（内容不可变，避免每次 exec 重建）
+SAFE_BUILTINS = _build_safe_builtins()
 
 
 class StrategySecurityError(RuntimeError):
@@ -106,17 +163,23 @@ class WorkshopStrategyAdapter(BaseStrategy):
                 details = "; ".join(f"L{i.line}:{i.message}" for i in high[:5])
                 raise StrategySecurityError(f"策略代码含危险操作，已拒绝执行: {details}")
 
-        # 受限命名空间：只暴露旧 API 基类 + 策略模块所需
+        # 受限命名空间：只暴露旧 API 基类 + 策略模块所需。
+        # __builtins__ 必须显式给出白名单 dict，否则 CPython 会注入完整内置空间
+        # （open/eval/__import__ 全部可用），AST 扫描形同虚设。
         ns: Dict[str, Any] = {
+            "__builtins__": SAFE_BUILTINS,
+            "__name__": "workshop_strategy",
             "BaseStrategy": _LegacyBaseStrategy,
             "SignalDirection": SignalDirection,
             "Signal": Signal,
         }
         try:
             compiled = compile(self._code, "<workshop_strategy>", "exec")
-            exec(compiled, ns)  # noqa: S102 - 已通过 AST 安全扫描
+            exec(compiled, ns)  # noqa: S102 - AST 扫描 + 内置白名单双重限制
         except SyntaxError as e:
             raise StrategySecurityError(f"策略代码语法错误: {e}") from e
+        except ImportError as e:
+            raise StrategySecurityError(f"策略代码导入了沙箱不允许的模块: {e}") from e
 
         # 找到 BaseStrategy 的子类并实例化
         # 注意：exec 上下文中的类 __module__ 为 'builtins'，不能按 module 过滤

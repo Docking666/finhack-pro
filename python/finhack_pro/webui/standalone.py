@@ -38,8 +38,25 @@ def get_user_data_dir():
     return user_dir
 
 
+def build_app():
+    """uvicorn --reload 用的应用工厂（reload 要求 import string + factory）。"""
+    from finhack_pro.webui.app import create_app
+
+    return create_app(config_path=os.environ.get("FINHACK_CONFIG") or None)
+
+
 def main():
     """主入口"""
+    import argparse
+
+    parser = argparse.ArgumentParser(description="FinHack Pro WebUI")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--reload", action="store_true",
+                        help="开发用：改 Python 代码自动重启（仅本机）")
+    args, _ = parser.parse_known_args()
+    host, port, reload = args.host, args.port, args.reload
+
     # 设置工作目录：优先用户数据目录，确保配置/日志/数据持久化
     frozen = getattr(sys, 'frozen', False)
     if frozen:
@@ -52,6 +69,8 @@ def main():
     
     # 设置环境变量
     os.environ['FINHACK_STANDALONE'] = '1'
+    # 启动日志里要显示真实端口（原先写死 8000，换端口调试时会误导）
+    os.environ['FINHACK_WEB_PORT'] = str(port)
     
     # 添加路径到 sys.path 以确保模块可以正确导入
     if frozen and get_base_path() not in sys.path:
@@ -114,14 +133,31 @@ def main():
     print("  版本: 1.0.0")
     print("=" * 50)
     print()
-    print("  WebUI 地址: http://localhost:8000")
+    print(f"  WebUI 地址: http://{host}:{port}")
+    if reload:
+        print("  开发模式: 代码改动自动重载（仅监听本机）")
     print("  按 Ctrl+C 退出")
     print()
-    
+
+    if reload:
+        # uvicorn 的 reload 必须传 import string + factory，不能传 app 实例。
+        # 配置路径通过环境变量传给子进程（reload 会 fork 新的解释器）。
+        os.environ["FINHACK_CONFIG"] = config_path or ""
+        uvicorn.run(
+            "finhack_pro.webui.standalone:build_app",
+            factory=True,
+            host=host,
+            port=port,
+            log_level="info",
+            reload=True,
+            reload_dirs=[base_path],
+        )
+        return
+
     uvicorn.run(
         app,
-        host="127.0.0.1",
-        port=8000,
+        host=host,
+        port=port,
         log_level="info",
     )
 

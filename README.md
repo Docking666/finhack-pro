@@ -311,7 +311,30 @@ FinHack Pro 是一个面向A股市场的多智能体量化交易系统，采用 
 - **PIT first-write-wins**：已存在的历史 bar 默认不被后续取数覆盖（重新拉取
   可能带不同复权因子，静默覆盖会篡改既有回测结论）。需覆盖必须显式
   `overwrite=True`。
+- **只存不复权原始价 + `adj_factor` 列，复权在读取时折算**（2026-12 修订）。
+  前复权价 = 原始价 × f_i / f_latest，而 f_latest 是"抓取当日"的最新因子，
+  每次分红送股都会变。把它写进"只增不改"的永久库，就会在增量追加的接缝处
+  留下一个人为跳空（幅度 = 期间累计除权幅度），回测会当成真实暴跌 bar。
+  ```python
+  wh.get("600519.SH", adjust="raw")   # 默认，原始价
+  wh.get("600519.SH", adjust="qfq")   # 以**本次区间末日**因子为 1 折算
+  ```
+  用区间末日做基准（而非全序列末日）是为了可重复：追加新数据后重读同一区间，
+  结果完全不变；读全量与读子区间也不会出现两套价格水平导致涨跌停判定失真。
+  数据源侧：`FreeStockDBSource(adjust="")` 会自动附带 `adj_factor`；
+  `put()` 检测到同一文件混用两种口径会告警（否则会二次复权）。
 - 覆盖度索引 `_index.json` + `missing_range()`/`holes()`，支持增量补数与空洞检测。
+- **历史股票池 `universe(as_of)`**（2026-12 修订）：不能用 `symbols()` 做历史回测的候选池
+  —— 它回答的是"**今天**仓库里有哪些标的"。回测 2020 年时，2023 年上市的票会被塞进
+  2020 年的池子（未来信息），而当年在市、后来退市的票则整个缺席（幸存者偏差）。
+  现在按覆盖区间做 PIT 过滤：`coverage.start > as_of`（未上市）与
+  `coverage.end` 早于 as_of 超过容忍窗口（已无行情）都剔除；
+  被剔除的标的仍进 `stage.dropped`，`why_dropped()` 可归因。
+
+  > **已知边界**：stockdb 只有 `日k / 复权 / 股票代码` 三张表，没有上市/退市日期。
+  > 所以这条只能解决"未上市"和"当天无行情"两类偏差；**已经退市、且从未被采集过的
+  > 标的**无法凭空恢复，`universe_stats()["delisted_never_ingested_risk"]` 恒为 `True`
+  > 如实标注，不假装解决。
 - 原子写入（临时文件 + replace）；入库前经 `DataValidator` 校验，拒收即不落盘。
 - 全市场采集器 `data/collector.py`：**三态结果**（ingested / failed / rejected），
   取数失败与校验拒收分开暴露 —— 在线取数失败是**非随机**的（停牌/ST/次新更易
@@ -354,6 +377,31 @@ data:
   warehouse_dir: "data/warehouse"
 ```
 
+#### 数据源模式：`api`（默认）/ `local`
+
+同一套代码要服务两种部署，用 `data.mode` 一个开关切换：
+
+| 模式 | 默认源链 | 适用场景 |
+|---|---|---|
+| `api`（默认） | `akshare_sina → akshare_em → akshare_tx` | 轻量 Web 端 / 笔记本，不依赖本地引擎，开箱可用 |
+| `local` | `free_stockdb → warehouse → akshare_sina` | 本地化部署：stockdb 全量本地数据，离线可用、全市场扫描快 |
+| `online` | `stockdb_online → akshare_sina` | 可选：走 stockdb 在线 MCP，免本地引擎；需账号验证、有速率限制 |
+
+```yaml
+data:
+  mode: "local"          # api（默认）/ local / online
+  local_source: "free_stockdb"
+  # stockdb_online_url: "http://106.75.217.246:7898/mcp"
+```
+
+- **`api` 模式不碰本地引擎**：轻量场景不该因为 `stockdb.exe` 没启动而变慢或报错
+- **`local` 模式仍保留 API 兜底**：引擎没起或某只票缺数据时不至于整链断掉
+- 显式配置 `data.sources` 时以 `sources` 为准（专家配置不再猜测）
+- `mode` 拼错会直接 `ValidationError`，不会静默退回 `api` —— 否则用户以为在用
+  本地全量数据，实际在打在线 API
+- API 首选新浪而非东财：东财端点在国内网络常被反爬直接断开（`RemoteDisconnected`），
+  腾讯端点在新版 akshare 上解析不稳
+
 ### 选股筛选层 (`screening/`)
 
 **LLM 只在编译期出场一次**，不参与任何单只股票的评价 —— 5400 只 × 1 次 LLM
@@ -383,6 +431,55 @@ spec.validate(reg)
 result = ScreenEngine(reg).screen(market_data, spec)
 ```
 
+### stockdb 在线 MCP 数据源 (`data/stockdb_online.py`)
+
+`data.mode = "online"` 或把 `stockdb_online` 写进 `data.sources` 即可启用。
+免本地引擎，走 `http://106.75.217.246:7898/mcp`（41 个工具：行情/板块/财务/期货/指数/因子/数据库）。
+
+三个必须先知道的约束：
+
+1. **地址是整数形式 IPv4**。上游给的 `http://1783355894:7898/mcp` 里
+   `1783355894 == 106.75.217.246`，curl 能解析、Python 的 `getaddrinfo` 不能
+   → 默认值写点分地址。
+2. **必须先账号验证**，否则 `tools/call` 一律返回
+   `{'error': '请打开主程序stockdb 完成验证并继续使用'}`。
+   代码里抛 `StockDBNotVerified`（继承 `StockDBOnlineError`），让上层给准确指引而不是重试到超时。
+   验证入口 `https://a.123128.xyz/verify`：机器ID + 微信昵称首字。
+3. **不要走本机代理**。代理转这个 http 端点会 502（上游公告："开代理无法下载数据"），
+   故 `httpx.Client(trust_env=False)` 直连。
+
+边界（来自上游文档）：在线 API 用于 tick / 财务 / 成分股 / 交易日等**参考数据**，
+**不承担批量历史 K 线** —— 全量行情仍应走 `数据更新.exe` 本地同步。
+本模块默认 `fq=None` 返回不复权价，与仓库"原始价 + adj_factor"的口径一致。
+
+### 因子有效性检验 (`screening/factor_eval.py`)
+
+因子在进入综合打分之前，必须先回答「它到底有没有区分度」。这里提供量化研究里
+最低标准的三个检验：
+
+| 指标 | 含义 | 门槛（默认） |
+|---|---|---|
+| Rank IC | 每个调仓日横截面 Spearman（因子值 vs 未来 h 日收益） | \|IC\| ≥ 0.02 |
+| ICIR | `mean(IC)/std(IC)`，衡量预测能力的**稳定性** | \|ICIR\| ≥ 0.3 |
+| 分层单调性 | 按因子值分 5 组，组均收益的秩相关 | ≥ 0 |
+
+```bash
+python scripts/eval_factors.py --limit 300 --horizon 5 --step 5
+```
+
+判定规则（任何一条不满足即"未通过"，未通过的因子不应进入权重）：
+
+- 有效期数 < `min_periods`（默认 20）→ 样本不足，不下结论
+- `IC < 0` → 因子方向反了，需取反后重测，**不能直接用于打分**
+- 分层单调性为负 → 极端分位被少数异常值主导
+
+三道前视防线：因子只用 `df[date ≤ t]`（`compute` 取最后一根 bar 的约定天然满足）；
+未来收益 `close[t+h]/close[t]` **不含 t 当日**；按 `step` 抽样避免重叠窗口导致
+IC 序列自相关、t 值虚高。
+
+> 现状提示：`screening/` 的综合打分权重（0.4/0.3/0.2/0.1）仍是经验值。
+> 跑 `eval_factors.py` 之后，应当只把通过检验的因子纳入权重，并按其 IC 大小分配。
+
 ### 全市场选股漏斗 (`screening/funnel.py`)
 
 **便宜且区分度高的过滤放前面**，让昂贵的结构检测只作用于小候选集：
@@ -395,6 +492,19 @@ result = ScreenEngine(reg).screen(market_data, spec)
 截断到 `as_of` 在第①层完成（PIT）；LLM 是可选第⑤层不是过滤器（默认确定性
 综合打分，注入 `final_select` 后 LLM 只在 60→20 出场）；启用 LLM 即如实标记
 `deterministic=False`。实测 500 只合成数据 3.2s 完成全链路。
+
+**2026-12 修订（三处会直接造假的前视/幸存者问题）**：
+
+1. `as_of` 改为**必填**，传空直接 `ValueError`。留空等于"用最新数据算历史池"，
+   而报告里 `as_of=""` 看不出来，是最隐蔽的一类前视。
+2. 第①层除 bar 条数外，校验**末根 bar 距决策日的交易日数**（`max_stale_days`，默认 5）。
+   只查条数时，一只半年前停牌的票仍有 120 根老 bar，能用陈年价格参与"今天"的选股。
+3. 综合打分不再把缺失分项填 0.5 中性值。缺失即 `incomplete=True` 并**排除出终选**——
+   原先 strength+proximity 占 0.7 权重，"算不出来"稳定优于"算出来很差"，
+   等于系统性把脏数据标的抬进前 20。
+
+流动性门槛默认开启：`min_avg_amount=1e7`（日均成交额 1000 万）、
+`max_zero_volume_ratio=0.05`（近 20 日零成交占比 5%）。
 
 ### free-stockdb 本地数据引擎接入 (`data/free_stockdb.py`)
 
@@ -427,6 +537,52 @@ python scripts/import_free_stockdb.py import --start 2000-01-01 --workers 4
    连公共服务器须显式改 host 并自担风险。
 3. **数据许可**：代码 MIT 可放心用；数据本身的上游许可未在仓库声明，
    再分发需自行确认。
+
+### 数据落盘根目录（勿写系统盘）
+
+行情仓库、缓存、DuckDB 全部由**单一配置**派生，不使用 cwd 相对路径
+（相对路径会随脚本启动目录漂移，且默认写进系统盘）：
+
+```dotenv
+# 仓库根 .env（已被 .gitignore 忽略，不入库）
+FINHACK_DATA__DATA_ROOT=E:/finhack/finhack-data
+```
+
+| 派生路径 | 用途 |
+|---|---|
+| `<root>/warehouse/` | `MarketWarehouse` 事实库（parquet / gzip CSV） |
+| `<root>/cache/` | `DataCache` 短期缓存 |
+| `<root>/market.duckdb` | DuckDB 查询层 |
+
+`config.py::_apply_data_root` 是**唯一**路径解析点；`require_data_root()`
+在未配置时直接报错，不静默回退。WebUI、采集脚本、同步脚本读同一份配置。
+本机 free-stockdb 上游数据目录 `E:/finhack/free-stockdb/stockdb/` 与上述
+派生目录分开存放，互不覆盖。
+
+### DuckDB 查询层 (`data/duckdb_store.py`)
+
+事实源仍是 `MarketWarehouse`（PIT / 原子写 / 校验拒收只实现一次），
+DuckDB 是**只读查询加速层**，可随时 `sync(force=True)` 从仓库重建：
+
+```
+free-stockdb 引擎 → import_free_stockdb.py → MarketWarehouse
+                  → sync_duckdb.py → DuckDB → 选股 / 回测按 SQL 取数
+```
+
+```bash
+cd python
+python scripts/sync_duckdb.py --stats       # 库状态
+python scripts/sync_duckdb.py --freq daily # 增量同步（rows/end 未变则跳过）
+python scripts/sync_duckdb.py --force      # 从仓库全量重建
+```
+
+- `bars` 表固定 schema + `PRIMARY KEY (symbol, freq, date)`；缺失的可选列填
+  **NULL 而非 0**（0 会把「无成交额」画成「零成交」）。
+- `sync()` 是唯一写入口，`query()` 拒绝写 SQL —— 防止绕过仓库校验纪律。
+- 单标的原子替换（DELETE + INSERT + 状态更新同一事务），失败逐项留痕。
+- `load()` 返回与 `warehouse.get()` 同口径的 `{symbol: DataFrame}`，
+  `date` 统一为 pandas datetime，可直接喂给 screening / backtest。
+- 依赖：`pip install finhack-pro[data]`（pyarrow + duckdb）。
 
 ### 既有工程约定（持续生效）
 
@@ -571,15 +727,82 @@ async def call_llm(prompt):
 > **回测保真度**：防未来函数解决"数据污染"，撮合约束解决"成交失真"。
 > 两者互补，共同决定回测结果是否可信。
 
-`ExecutionGate` 提供 A 股真实交易规则约束，默认**全部关闭**（向后兼容），逐项开启后回测逐步贴近实盘：
+`ExecutionGate` 提供 A 股真实交易规则约束。**2026-12 起默认全部开启**——这些不是
+"可选精度"，而是交易制度；关掉任何一条都会得到一条不可实盘的漂亮曲线。
 
 | 约束 | 开关 | 说明 |
 |------|------|------|
-| 涨跌停 | `enable_limit_up_down` | 涨停价拒绝买单、跌停价拒绝卖单（支持 ST 5% / 创业板科创板 20% 自动识别） |
+| 涨跌停 | `enable_limit_up_down` | 涨停拒买 / 跌停拒卖。幅度按「板块 × ST」查表：主板 10%、主板 ST 5%、创业板科创板 20%（含其 ST）、北交所 30% |
 | T+1 | `enable_t1` | 当日买入次日才可卖出（持仓记录 `available_date`） |
 | 停牌 | `enable_suspension` | 停牌 bar（`trading_status=suspended` 或零成交）跳过全部成交 |
 | 最小变动价位 | `enable_price_tick` | 成交价对齐 0.01 元 |
+| 流动性上限 | `max_participation` | 单笔成交 ≤ 该 bar 成交量的 10%（不足则部分成交）。市价单不能假设无限流动性：1000 万买日成交 3000 万的小盘股 = 吃掉 30%，现实中会推动价格 |
 | 滑点模型 | `slippage_model` | `fixed`（固定比例）/ `volume_proportional`（成交量比例）/ `impact_cost`（平方根冲击） |
+
+### 回测成交时序（2026-12 修订，最重要的一条）
+
+`BacktestRunner` 旧实现是「`on_bar` 里看到 `bar.close` → 用同一根 `bar.close` 成交」，
+等于白送 T→T+1 的全部收益：日线突破/动量策略年化虚高 10~30 个百分点。
+
+现在的时序是硬约束：
+
+```
+第 T 根 bar 收盘 → strategy.on_bar() 出信号 → 只入队
+第 T+1 根 bar 开盘 → 用 open 撮合（过 ExecutionGate）
+```
+
+配套改动：
+
+- `_EXTRA_COLUMNS` 增加 `pre_close / is_st / limit_pct / trading_status`，
+  否则闸门拿不到昨收会**静默跳过**涨跌停约束
+- `signal.stop_loss / take_profit` 由**引擎**逐 bar 用 `low`/`high` 判定执行，
+  跳空时按更差的 `open` 成交（旧实现只有一句注释"由策略自身管理"→ 止损永不触发）
+- 每股持仓成本含买入佣金，平仓 `pnl` 才算得准
+- `strict_mode` 下策略抛异常直接 `raise`，不再吞掉变成"零成交但测试通过"
+
+**开启后收益会明显下降、回撤会明显上升——那是修复成功，不是回归。**
+
+### 成本模型 (`backtest/costs.py`)
+
+**单一实现，五个引擎共用**（`runner` / `vectorized` / `async` / `accelerated` / `portfolio`）。
+此前五份内联实现互不一致：只有 `runner` 算了「佣金最低 5 元」，全部都没有过户费，
+印花税一律按 0.1%（2023-08-28 起已减半为 0.05%）。成本算错的方向不一定虚高，
+但一定**不可比**——同一策略换引擎跑能差几个点，而这几个点会被误读成策略差异。
+
+| 项目 | 默认 | 说明 |
+|---|---|---|
+| 佣金 | 万三，**单笔最低 5 元** | 小资金高频时最低佣金是主要成本 |
+| 印花税 | **卖出单边 0.05%**，按成交日查表 | 2023-08-28 前为 0.1%，跨该日的回测自动分段 |
+| 过户费 | 双向 0.001% | |
+| 整手 | 买入必须 100 股整数倍 | 不取整会让资金利用率虚高到 100.0% |
+
+### 绩效口径
+
+- 年化按 **252 个交易日**（不再用自然日 365.25，长假/停牌区间会被稀释）
+- 夏普**扣无风险利率**（默认 2%），`std` 用 `ddof=1` 与组合引擎对齐
+- 样本 < 半年时 `annual_return_reliable=False` 并告警——旧实现 `max(years, 0.01)`
+  会让 3 天赚 1% 算出年化 237% 且毫无提示
+- 基准改**真指数**（默认沪深300）：此前把「标的自身买入持有」当基准，
+  等于只衡量择时、完全测不出选股能力；`_fetch_index_daily()` 走
+  `ak.stock_zh_index_daily`（`000300.SH → sh000300`）；取不到时退化并标记
+  `benchmark_is_fallback=True`，`excess_return`/`alpha`/`beta` 置 `None`，
+  前端不展示这些相对指标
+- 新增 `alpha` / `beta` / `excess_return` / `benchmark_return` / `benchmark_name`
+
+**小样本诚实护栏（避免"假漂亮数字"）**——回测结果 `BacktestResult` 新增以下字段，
+Web 端回测页据此给出醒目告警：
+
+| 字段 | 含义 | 前端行为 |
+|---|---|---|
+| `sample_days` | 有效交易日数 | < 半年时告警"年化/夏普不可靠" |
+| `annual_return_reliable` | 年化是否可信 | `False` 时告警样本不足 |
+| `signal_count` | 策略产生的信号总数（含未成交） | < 10 时红色告警"信号过少，建议调低 k1/k2 或缩短 lookback" |
+| `profit_loss_ratio` / `profit_loss_reliable` | 盈亏比及其可信度 | 无亏损样本时盈亏比置 0、标记不可信，前端显示"—"（旧实现 `avg_loss=1` 占位会算出 48335.7 的假盈亏比） |
+| `run_config` / `data_fingerprint` / `risk_free_rate` | 回测配置 / 数据指纹 / 无风险利率 | 随结果返回，用于复现与对比 |
+
+> 提示：DualThrust 默认 `k1=k2=0.5` 对茅台等低波动大盘股全年可能只触发 1~2 次信号，
+> 这是策略参数特性而非 bug（k=0.2 时约 37 次）。Web 端回测页「策略参数（临时调整）」
+> 每个参数下方有小字指引（含义 + 调整方向 + 建议区间），可直接行内改值重跑对比。
 
 ```python
 from finhack_pro.backtest.vectorized_engine import VectorizedEngine, VectorizedEngineConfig
@@ -1669,6 +1892,8 @@ push/PR → Lint → Type Check → Test (3.10/3.11/3.12) → Coverage Report
 
 | 版本 | 主要变更 |
 |------|----------|
+| **v2.5.0** | 回测可信度护栏（真指数基准 / 小样本告警 / 盈亏比口径修复 / 信号计数），Web 端策略参数行内修改指引，桌面端打包前硬校验与 CI 产物路径统一 |
+| v2.4.0 | 数据源模式切换（api/local/online）、在线 MCP 可选源、幸存者偏差名单级修正、PIT 选股漏斗、因子 IC/ICIR 检验、桌面端 Electron P0（安全边界/单实例/端口顺延/日志） |
 | **v2.3.3** | per-Agent 独立 LLM 配置（多模型/多 Key）、多空辩论实现、三层上下文架构、步骤级断点恢复、思维链 CoT 传递、OrcaRouter 服务商预置、WebUI run_id/resume 支持 |
 | v2.3.2 | 修复流水线致命 bug（SharedMemory 枚举别名、LLM 必填字段兜底） |
 | v2.3.1 | 桌面版四问题修复（Bridge 启动、akshare 数据、预置 key、配置同步） |

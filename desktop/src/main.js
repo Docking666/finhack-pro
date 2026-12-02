@@ -18,6 +18,10 @@ const http = require('http');
 const fs = require('fs');
 const Store = require('electron-store');
 
+const { resolveBackendCommand } = require('./lib/backend-entry');
+const { createLogWriter } = require('./lib/logfile');
+const { findAvailablePort } = require('./lib/ports');
+
 // 初始化配置存储
 const store = new Store();
 
@@ -28,13 +32,40 @@ let pythonProcess = null;
 let rustProcess = null;
 let isQuitting = false;
 let loadWindow = null;
+let logWriter = null;
 
 // 配置常量
 const BACKEND_HOST = 'localhost';
-const BACKEND_PORT = 8000;
+const PREFERRED_BACKEND_PORT = 8000;
 const RUST_BRIDGE_HOST = 'localhost';
 const RUST_BRIDGE_PORT = 8080;
-const BACKEND_URL = `http://${BACKEND_HOST}:${BACKEND_PORT}`;
+
+// 运行时端口：首选端口被占用时顺延，因此不能写死成常量
+let runtimePort = PREFERRED_BACKEND_PORT;
+
+function backendUrl() {
+  return `http://${BACKEND_HOST}:${runtimePort}`;
+}
+
+/**
+ * 日志写入器（惰性初始化）。
+ * 原来所有输出只进 console.log，打包后用户根本看不到 —— 报障时只能得到
+ * "打不开/闪退"。日志必须落盘，且在托盘里能一键打开目录。
+ */
+function log(tag, text) {
+  try {
+    if (!logWriter) {
+      logWriter = createLogWriter({ dir: path.join(app.getPath('userData'), 'logs') });
+    }
+    logWriter.log(tag, text);
+  } catch (e) {
+    /* 日志失败不影响主流程 */
+  }
+}
+
+function logsDir() {
+  return path.join(app.getPath('userData'), 'logs');
+}
 const WINDOW_TITLE = 'FinHack Pro - 多智能体量化交易系统';
 const WINDOW_WIDTH = 1400;
 const WINDOW_HEIGHT = 900;
@@ -512,6 +543,36 @@ async function installPythonDependencies(pythonExe, requirementsPath, onProgress
 }
 
 // 获取图标路径
+/**
+ * 首次运行时把随包配置播种到用户数据目录。
+ *
+ * 后端通过 FINHACK_CONFIG 读 userData/config/default.yaml（可写、可编辑）。
+ * 之前没人创建这个文件 —— 后端每次都在"找不到配置文件"的警告下跑纯默认值，
+ * 用户也无从修改。播种一次即可，后续升级**不覆盖**（避免冲掉用户设置）。
+ */
+function ensureUserConfig() {
+  const target = path.join(app.getPath('userData'), 'config', 'default.yaml');
+  try {
+    if (fs.existsSync(target)) return target;
+    const candidates = [
+      path.join(getAppPath(), 'resources', 'backend', 'config', 'default.yaml'),
+      path.join(getAppPath(), '..', 'python', 'config', 'default.yaml'),
+      path.join(getAppPath(), 'python', 'config', 'default.yaml'),
+    ];
+    const src = candidates.find((p) => fs.existsSync(p));
+    if (!src) {
+      log('main', `未找到随包配置，将使用后端内置默认值。已查：${candidates.join(' | ')}`);
+      return target;
+    }
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(src, target);
+    log('main', `已播种用户配置: ${src} -> ${target}`);
+  } catch (e) {
+    log('main', `播种用户配置失败: ${e && e.message}`);
+  }
+  return target;
+}
+
 function getIconPath() {
   const appPath = getAppPath();
   const platform = process.platform;
@@ -564,7 +625,7 @@ function checkBackendRunning() {
   return new Promise((resolve) => {
     const req = http.request({
       hostname: BACKEND_HOST,
-      port: BACKEND_PORT,
+      port: runtimePort,
       path: '/',
       method: 'GET',
       timeout: 2000
@@ -854,22 +915,33 @@ async function checkEnvironment() {
 
 // 启动 Python 后端
 async function startPythonBackend() {
-  const isPortInUse = await checkPortInUse(BACKEND_PORT);
-  
-  if (isPortInUse) {
-    const isBackendRunning = await checkBackendRunning();
-    if (isBackendRunning) {
-      console.log('后端已在运行中');
+  // 后端已在运行（多为用户重复启动 / 上次未完全退出）：直接复用
+  if (await checkPortInUse(PREFERRED_BACKEND_PORT)) {
+    runtimePort = PREFERRED_BACKEND_PORT;
+    if (await checkBackendRunning()) {
+      log('main', '检测到后端已在运行，直接复用');
       return true;
     }
-    
-    // 端口被占用但不是我们的后端
+  }
+
+  // 端口被别的程序占用时顺延，而不是让整个应用不可用
+  const picked = await findAvailablePort({
+    preferred: PREFERRED_BACKEND_PORT,
+    range: 10,
+    isFree: async (port) => !(await checkPortInUse(port)),
+  });
+  if (!picked.port) {
+    log('main', `端口分配失败: ${picked.reason}`);
     dialog.showErrorBox(
       '端口被占用',
-      `端口 ${BACKEND_PORT} 已被其他程序占用。\n请关闭占用该端口的程序后重试。`
+      `${picked.reason}\n请关闭占用 ${PREFERRED_BACKEND_PORT}~${PREFERRED_BACKEND_PORT + 10} 的程序后重试。`
     );
     app.quit();
     return false;
+  }
+  runtimePort = picked.port;
+  if (picked.fallback) {
+    log('main', `首选端口 ${PREFERRED_BACKEND_PORT} 被占用，改用 ${runtimePort}`);
   }
   
   const pythonExe = getPythonExecutable();
@@ -1045,100 +1117,125 @@ function startPythonBackendWithExe(pythonExe, backendPath) {
     console.log('正在启动 Python 后端...');
     console.log('Python 路径:', pythonExe);
     console.log('后端路径:', backendPath);
+
+    // 后端"启动后立刻崩"是最常见的故障（缺依赖/端口冲突/语法错误）。
+    // 必须立刻失败并指向日志，而不是让加载窗空转 60 秒再报"超时"。
+    let settled = false;
+    const userConfigPath = ensureUserConfig();
     
-    // 判断是否是 PyInstaller 打包的可执行文件
-    const isPyInstallerExe = pythonExe.includes('finhack-backend') || !pythonExe.endsWith('.exe') || fs.existsSync(pythonExe.replace('.exe', ''));
-    
-    let spawnArgs;
-    let spawnCwd;
-    
-    if (isPyInstallerExe && app.isPackaged) {
-      // PyInstaller 打包的可执行文件：直接运行，不需要参数
-      console.log('检测到 PyInstaller 可执行文件，直接启动...');
-      spawnArgs = [];
-      spawnCwd = path.dirname(pythonExe);
-    } else {
-      // 普通 Python 解释器：需要指定入口文件
-      const mainPyPath = path.join(backendPath, 'main.py');
-      
-      // 检查 main.py 是否存在，如果不存在尝试其他入口文件
-      let entryFile = mainPyPath;
-      if (!fs.existsSync(mainPyPath)) {
-        // 尝试查找其他入口文件
-        const possibleEntries = ['app.py', 'run.py', 'server.py'];
-        for (const entry of possibleEntries) {
-          const entryPath = path.join(backendPath, entry);
-          if (fs.existsSync(entryPath)) {
-            entryFile = entryPath;
-            break;
-          }
-        }
-      }
-      
-      spawnArgs = ['-u', entryFile];
-      spawnCwd = backendPath;
+    // 入口解析交给 lib/backend-entry：项目的真实入口是
+    // `python -m finhack_pro.webui.standalone`，不是 main.py。
+    // 之前这里只找脚本文件，四个候选全不存在 -> spawn 失败 -> 静默闪退。
+    const resolved = resolveBackendCommand({
+      isPackaged: app.isPackaged,
+      pythonExe,
+      backendPath,
+      exists: (p) => fs.existsSync(p),
+    });
+    if (!resolved.ok) {
+      log('main', `后端入口解析失败: ${resolved.reason}`);
+      dialog.showErrorBox('后端启动失败', resolved.reason);
+      reject(new Error(resolved.reason));
+      return;
     }
-    
-    pythonProcess = spawn(pythonExe, spawnArgs, {
-      cwd: spawnCwd,
+    log('main', `后端启动方式: ${resolved.kind} | ${resolved.command} ${resolved.args.join(' ')}`);
+
+    pythonProcess = spawn(resolved.command, resolved.args, {
+      cwd: resolved.cwd,
       env: {
         ...process.env,
+        ...(resolved.env || {}),
         PYTHONUNBUFFERED: '1',
         FLASK_ENV: 'production',
         HOST: BACKEND_HOST,
-        PORT: String(BACKEND_PORT),
+        PORT: String(runtimePort),
         // 配置持久化：FINHACK_CONFIG 指向用户数据目录（可写），
         // 后端 get_config/ConfigService 优先读它，保存/重启后配置不丢失。
-        FINHACK_CONFIG: path.join(app.getPath('userData'), 'config', 'default.yaml'),
-        // 热修复：PYTHONPATH 指向用户数据目录的 py_patch，
-        // 让修复后的 Python 模块(shared_memory.py 等)优先于
-        // PyInstaller PYZ 内置模块加载，避免重打包 exe。
-        // 仅在存在补丁目录时注入，避免影响正常启动。
-        ...(fs.existsSync(path.join(app.getPath('userData'), 'py_patch'))
-          ? { PYTHONPATH: path.join(app.getPath('userData'), 'py_patch') }
+        FINHACK_CONFIG: userConfigPath,
+        // 运行时热补丁：默认**关闭**。
+        // 它把用户目录下的 .py 注入到 PyInstaller 的模块搜索路径最前面，
+        // 意味着"跑起来的代码 ≠ 安装包里的代码"—— 不可审计、不可复现，
+        // 出问题后无法判断用户到底跑的是哪一版。
+        // 真正修 bug 应该走版本更新；这里只保留一条显式的应急通道。
+        ...(process.env.FINHACK_ALLOW_RUNTIME_PATCH === '1' &&
+        fs.existsSync(path.join(app.getPath('userData'), 'py_patch'))
+          ? (() => {
+              log('main', '警告：已启用运行时热补丁（FINHACK_ALLOW_RUNTIME_PATCH=1）');
+              return { PYTHONPATH: path.join(app.getPath('userData'), 'py_patch') };
+            })()
           : {}),
       },
       stdio: ['ignore', 'pipe', 'pipe']
     });
     
-    // 输出后端日志
+    // 输出后端日志（同时进控制台与磁盘文件）
     pythonProcess.stdout.on('data', (data) => {
-      console.log(`[后端] ${data.toString().trim()}`);
+      const text = data.toString();
+      console.log(`[后端] ${text.trim()}`);
+      for (const line of text.split(/\r?\n/)) if (line.trim()) log('backend', line);
     });
-    
+
     pythonProcess.stderr.on('data', (data) => {
-      console.error(`[后端错误] ${data.toString().trim()}`);
+      const text = data.toString();
+      console.error(`[后端错误] ${text.trim()}`);
+      for (const line of text.split(/\r?\n/)) if (line.trim()) log('backend-err', line);
     });
     
     pythonProcess.on('error', (err) => {
       console.error('启动后端失败:', err);
+      log('main', `spawn 失败: ${err && err.message}`);
+      if (settled) return;
+      settled = true;
       dialog.showErrorBox(
         '后端启动失败',
-        `无法启动后端服务：${err.message}\n请检查 Python 环境配置。`
+        `无法启动后端服务：${err.message}\n日志目录：${logsDir()}`
       );
       reject(err);
     });
     
     pythonProcess.on('exit', (code, signal) => {
       console.log(`后端进程退出，代码: ${code}, 信号: ${signal}`);
+      log('main', `后端进程退出 code=${code} signal=${signal}`);
       pythonProcess = null;
+      if (!settled && code !== 0) {
+        settled = true;
+        reject(
+          new Error(
+            `后端进程启动后立即退出（code=${code}）。` +
+            `常见原因：Python 依赖缺失、配置错误、端口冲突。日志：${logsDir()}`
+          )
+        );
+      }
     });
     
     // 等待后端启动
     waitForBackend()
       .then(() => {
         console.log('后端启动成功');
-        // 热修复：PyInstaller 打包漏掉 akshare 数据文件时自动补丁
-        patchAkshareDataFiles();
-        // 热修复：补丁 WebUI 静态文件（流水线日志面板等前端增强）
-        patchWebuiStaticFiles();
+        // 运行时热补丁：默认关闭。
+        // 这两个函数往 PyInstaller 的 _MEI 临时解包目录里 copy 文件 —— 而且是在
+        // 后端**已经启动之后**才执行，对当前进程根本不生效（静态文件早已加载）。
+        // 它制造的真正问题是：安装包里的代码 ≠ 运行中的代码，出了问题无法判断
+        // 用户跑的到底是哪一版。修 bug 应该发版本，不是改人家临时目录。
+        if (process.env.FINHACK_ALLOW_RUNTIME_PATCH === '1') {
+          log('main', '警告：启用运行时热补丁（FINHACK_ALLOW_RUNTIME_PATCH=1），'
+            + '补丁对本次运行可能无效，需重启后端');
+          patchAkshareDataFiles();
+          patchWebuiStaticFiles();
+        } else {
+          log('main', '已跳过运行时热补丁（默认关闭）');
+        }
+        settled = true;
         resolve(true);
       })
       .catch((err) => {
         console.error('等待后端超时:', err);
+        log('main', `等待后端失败: ${err && err.message}`);
+        if (settled) return;
+        settled = true;
         dialog.showErrorBox(
           '后端启动超时',
-          err.message
+          `${err.message}\n\n日志目录：${logsDir()}`
         );
         reject(err);
       });
@@ -1575,8 +1672,14 @@ function createLoadWindow() {
     center: true,
     show: false,
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false
+      // 加载页只用 window.electronAPI（preload 暴露），不需要 Node 能力。
+      // 原先 nodeIntegration:true + contextIsolation:false 等于给渲染进程
+      // 完整 Node 权限：页面里任意脚本都能 require('fs') 读写磁盘。
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js'),
+      // preload 用到 os/path，沙箱下拿不到完整 require
+      sandbox: false
     }
   });
   
@@ -1612,12 +1715,14 @@ function createMainWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js'),
-      webSecurity: true
+      webSecurity: true,
+      // preload 需要 os/path 等内建模块；沙箱下只有极少数可用
+      sandbox: false
     }
   });
   
   // 加载后端页面
-  mainWindow.loadURL(BACKEND_URL);
+  mainWindow.loadURL(backendUrl());
   
   // 窗口就绪后显示
   mainWindow.once('ready-to-show', () => {
@@ -1720,6 +1825,13 @@ function createTray() {
       }
     },
     { type: 'separator' },
+    {
+      label: '打开日志目录',
+      click: () => {
+        // 用户报障时第一件事就是拿日志；入口必须显眼
+        shell.openPath(logsDir());
+      }
+    },
     {
       label: '打开官网',
       click: () => {
@@ -1872,7 +1984,53 @@ ipcMain.handle('rust:build', async (event) => {
 });
 
 // 应用就绪
+/**
+ * 自动更新。
+ *
+ * 原来 package.json 装了 electron-updater，但主进程零引用、builder 也没配 publish，
+ * 等于用户永远拿不到新版本 —— 这才是后来要靠"运行时热补丁"打补丁的根因。
+ * 没有配置更新源时这里只记录日志，不弹窗骚扰。
+ */
+function setupAutoUpdater() {
+  if (!app.isPackaged) return;
+  try {
+    const { autoUpdater } = require('electron-updater');
+    autoUpdater.autoDownload = true;
+    autoUpdater.logger = {
+      info: (m) => log('updater', m),
+      warn: (m) => log('updater', m),
+      error: (m) => log('updater', m),
+      debug: () => {},
+    };
+    autoUpdater.on('error', (e) => log('updater', `更新检查失败: ${e && e.message}`));
+    autoUpdater.on('update-available', (i) => log('updater', `发现新版本 ${i.version}`));
+    autoUpdater.on('update-downloaded', (i) =>
+      log('updater', `新版本 ${i.version} 已下载，下次启动生效`));
+    autoUpdater.checkForUpdatesAndNotify().catch((e) => {
+      log('updater', `自动更新不可用（通常是未配置 publish 源）: ${e && e.message}`);
+    });
+  } catch (e) {
+    log('updater', `electron-updater 加载失败: ${e && e.message}`);
+  }
+}
+
+// 单实例锁：多开会导致多个 Python 后端抢端口、配置互相覆盖
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
+
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) return;
+  log('main', `启动 FinHack Pro v${app.getVersion()} | packaged=${app.isPackaged}`);
   console.log('FinHack Pro 正在启动...');
   
   // 创建加载窗口
@@ -1910,13 +2068,23 @@ app.whenReady().then(async () => {
     
     // 创建系统托盘
     createTray();
-    
+
+    // 静默检查更新（未配置源时只写日志）
+    setupAutoUpdater();
+    log('main', `启动完成，后端地址 ${backendUrl()}`);
+
     console.log('FinHack Pro 启动完成');
   } catch (error) {
+    // 原实现只 console.error + app.quit()：用户看到的是"闪退"，无任何线索。
     console.error('启动失败:', error);
+    log('main', `启动失败: ${(error && error.stack) || error}`);
     if (loadWindow && !loadWindow.isDestroyed()) {
       loadWindow.close();
     }
+    dialog.showErrorBox(
+      '启动失败',
+      `${(error && error.message) || error}\n\n日志目录：${logsDir()}`
+    );
     app.quit();
   }
   

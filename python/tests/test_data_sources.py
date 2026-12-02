@@ -62,24 +62,29 @@ def _make_fetcher(tmp_path, **kwargs) -> DataFetcher:
 
 # ---------- build_source_chain ----------
 
-def test_legacy_akshare_maps_to_tx_first(tmp_path):
-    """legacy source=akshare 应映射为腾讯优先链（绕开东财封锁），不含 tushare（无 token）"""
-    f = _make_fetcher(tmp_path, source="akshare")
+def test_fetcher_defaults_to_config_mode_chain(tmp_path):
+    """不传 sources 时由 config.data.mode 决定源链（默认 api）。
+
+    2026-12 起 DataFetcher 不再直落 legacy 硬化链：调用点有 5 处，
+    漏一处就会表现为"改了 data.mode 却不生效"，且很难发现。
+    """
+    f = _make_fetcher(tmp_path)
     names = [s.name for s in f._sources]
-    assert names[0] == "akshare_tx"
-    assert "akshare_em" in names
-    assert "tushare" not in names
+    assert names == ["akshare_sina", "akshare_em", "akshare_tx"]
     assert f._akshare_available is True
     assert f._tushare_available is False
 
 
-def test_legacy_tushare_with_token_includes_fallback(tmp_path):
-    """legacy source=tushare + token：tushare 优先，akshare 作回退"""
-    f = _make_fetcher(tmp_path, source="tushare", tushare_token="dummy")
-    names = [s.name for s in f._sources]
-    assert names[0] == "tushare"
-    assert f._tushare_available is True
-    assert f._akshare_available is True
+def test_legacy_mapping_still_works_in_build_source_chain():
+    """legacy 映射本身保留（供显式传 source 且 sources=None 的底层调用）。"""
+    from finhack_pro.data.sources import build_source_chain
+
+    names = [s.name for s in build_source_chain(source="akshare")]
+    assert names[0] == "akshare_tx"
+    assert "tushare" not in names
+
+    names_t = [s.name for s in build_source_chain(source="tushare", tushare_token="dummy")]
+    assert names_t[0] == "tushare"
 
 
 def test_explicit_sources_skip_tushare_without_token(tmp_path):

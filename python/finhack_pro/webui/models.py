@@ -174,7 +174,9 @@ class BacktestRequest(BaseModel):
     initial_capital: float = Field(1_000_000.0, description="初始资金")
     benchmark: str = "000300.SH"
     commission_rate: float = Field(0.0003, description="佣金费率")
-    stamp_tax_rate: float = Field(0.001, description="印花税率")
+    stamp_tax_rate: Optional[float] = Field(
+        None, description="印花税率；留空=按成交日查表（2023-08-28 起 0.05%）"
+    )
     slippage: float = Field(0.001, description="滑点")
     strategy_params: Optional[Dict[str, Any]] = Field(None, description="策略参数")
     # 信号处理流水线（README：信号聚合器 + 滤波管道）
@@ -274,6 +276,32 @@ class BacktestMetrics(BaseModel):
     profit_loss_ratio: float = 0.0
     total_trades: int = 0
     final_equity: float = 0.0
+    #: 基准（默认沪深300）同期收益，与策略收益同口径
+    benchmark_return: Optional[float] = None
+    #: 超额收益 = 策略总收益 - 基准总收益
+    excess_return: Optional[float] = None
+    #: 年化 alpha（相对基准，已扣无风险利率）
+    alpha: Optional[float] = None
+    #: beta（策略对基准的敏感度）
+    beta: Optional[float] = None
+    #: True 表示基准取不到、退化为"标的自身买入持有"，超额收益无意义
+    benchmark_is_fallback: bool = False
+    #: 基准名称（真指数代码，或退化时的"自身买入持有·取数失败"说明）
+    benchmark_name: Optional[str] = None
+    #: 回测样本交易日数；不足半年时年化等指标不可靠
+    sample_days: int = 0
+    #: 样本是否足够长（>=0.5 年）以支撑年化收益
+    annual_return_reliable: bool = True
+    #: 本次运行的完整配置快照（成本/滑点/撮合开关/策略参数），用于复现
+    run_config: Optional[Dict[str, Any]] = None
+    #: 输入数据的指纹（行数+首末日期+收盘价校验和），用于确认两次回测输入一致
+    data_fingerprint: Optional[str] = None
+    #: 夏普比率扣减的年化无风险利率
+    risk_free_rate: float = 0.0
+    #: 策略产生的信号总数（含未成交）。过少时回测不具统计意义
+    signal_count: int = 0
+    #: 盈亏比是否可信。无亏损样本时盈亏比无意义，前端应显示"—"
+    profit_loss_reliable: bool = True
 
 
 class BacktestResult(BaseModel):

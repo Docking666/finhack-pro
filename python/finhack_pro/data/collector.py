@@ -132,6 +132,18 @@ class MarketDataCollector:
         if not end:
             end = datetime.now().strftime("%Y-%m-%d")
 
+        # 复权口径提醒：仓库是"永久事实库 + 只增不改"，若把前复权价写进去，
+        # 每次分红都会让整段历史价平移，增量追加时在接缝处留下除权跳空。
+        # 正确做法是 adjust="" 存原始价 + adj_factor，读取时 get(adjust="qfq") 折算。
+        adjust = getattr(self.fetcher, "adjust", None)
+        if adjust == "qfq" and freq == "daily":
+            logger.warning(
+                "数据源 {} 使用 adjust='qfq'：入库的是前复权价，"
+                "后续增量追加会在除权接缝处出现人为跳空。"
+                "建议改用 adjust=''（原始价 + adj_factor）。",
+                getattr(self.fetcher, "name", type(self.fetcher).__name__),
+            )
+
         todo: List[str] = list(symbols)
         if limit and limit > 0:
             todo = todo[:limit]

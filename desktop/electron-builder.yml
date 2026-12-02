@@ -11,6 +11,11 @@ directories:
   output: dist
   buildResources: assets
 
+# 打包前置校验：缺后端/图标时**硬失败**，而不是静默产出坏安装包。
+# 之前 extraResources 指向不存在的 `backend/` 目录，electron-builder 不报错，
+# 打出来的包装完就是"启动失败"。
+beforePack: scripts/verify-packaging.js
+
 files:
   - "src/**/*"
   - "package.json"
@@ -28,7 +33,11 @@ files:
   - "!**/{npm-debug.log,yarn.lock,.yarn-integrity,.yarn-metadata.json}"
 
 extraResources:
-  - from: "backend"
+  # PyInstaller 是 onefile（单个 exe），产物落到 desktop/build/backend/ 后打进安装包：
+  #   cd python && pyinstaller pyinstaller.spec --clean --noconfirm
+  #   cp dist/finhack-backend.exe ../desktop/build/backend/   # macOS 用 finhack-backend
+  # CI 里的复制步骤见 .github/workflows/release.yml（两处必须一致）。
+  - from: "build/backend"
     to: "backend"
     filter:
       - "**/*"
@@ -40,11 +49,21 @@ extraResources:
     to: "scripts/setup_env.py"
 
 win:
+  icon: assets/icon.ico
   target:
     - target: nsis
       arch:
         - x64
   artifactName: ${productName}-${version}-${arch}-setup.${ext}
+
+# 自动更新发布源。配好后 electron-updater 才能真的拿到新版本：
+#   publish:
+#     - provider: generic
+#       url: https://your-cdn.example.com/finhack-pro/
+# 未配置时主进程只会在日志里记录"更新不可用"，不会弹窗骚扰。
+# publish:
+#   - provider: generic
+#     url: "${env.UPDATE_FEED_URL}"
 
 nsis:
   oneClick: false
@@ -62,6 +81,7 @@ nsis:
   language: "2052"
 
 mac:
+  icon: assets/icon.png
   target:
     - target: dmg
       arch:

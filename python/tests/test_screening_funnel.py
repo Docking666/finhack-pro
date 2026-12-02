@@ -47,7 +47,10 @@ def _ohlcv(
         vol[-zero_tail:] = 0.0
     return pd.DataFrame(
         {
-            "date": pd.bdate_range("2024-01-02", periods=n),
+            # 序列必须**结束在决策日附近**：真实仓库里最新 bar 就是最近交易日，
+            # 若夹具造一段"半年前就断掉"的数据，会被第①层的 stale 校验正确剔除，
+            # 那样测的就不是漏斗逻辑而是夹具本身失真。
+            "date": pd.bdate_range(end="2024-12-31", periods=n),
             "open": (high + low) / 2,
             "high": high,
             "low": low,
@@ -95,23 +98,47 @@ def test_stage1_drops_insufficient_history(warehouse, factors):
 
 
 def test_stage1_truncates_to_as_of(warehouse, factors):
-    """PIT：传入 as_of 前的数据，序列必须被截断。"""
+    """PIT：所有序列在第①层截断到 as_of，决策日之后的数据不参与。"""
     funnel = StockFunnel(warehouse, factors, config=FunnelConfig(min_bars=10))
-    report = funnel.run(as_of="2024-03-01")
+    report = funnel.run(as_of="2024-11-01")
 
-    # 截断后（约 42 个交易日）仍应通过 min_bars=10
-    assert "TREND_UP" not in [
-        s for s in report.stages[0].dropped if "历史不足" in report.stages[0].dropped[s]
-    ]
-    # 截断点之后的数据不得参与：用一个只到 2 月的 as_of，历史长度应显著小于全量
     assert report.stages[0].output_count > 0
+    # 决策日早于数据起点时，历史股票池直接为空（全部未上市）——
+    # 此时应快速返回并说明原因，而不是把 0 只标的灌进后续各层
+    early = funnel.run(as_of="2023-01-01")
+    assert early.stages == []
+    assert "候选池为空" in early.note
+    assert early.universe_source == "warehouse_pit"
 
 
-def test_funnel_without_as_of_uses_full_history(warehouse, factors):
+def test_stale_last_bar_is_dropped(tmp_path, factors):
+    """末根 bar 远早于决策日（停牌/退市）必须剔除，不能拿陈旧价格选股。
+
+    旧实现只校验 bar 条数：一只 2024-10 就停牌的票在 as_of=2024-12-31 时
+    仍有 60 根老 bar，条数检查通过、因子全部算得出、零成交检查也不触发，
+    于是用两个月前的价格参与"今天"的选股。
+    """
+    wh = MarketWarehouse(tmp_path / "wh_stale")
+    full = _ohlcv(n=120, seed=5)
+    wh.put("STALE", full.iloc[:-60].copy())   # 末尾 60 个交易日无数据
+    wh.put("FRESH", full)
+
+    funnel = StockFunnel(wh, factors, config=FunnelConfig(min_bars=10))
+    report = funnel.run(as_of="2024-12-31")
+
+    # STALE 的末根 bar 在 2024-10，as_of 当天已无行情 -> 在股票池阶段就被剔除
+    # （比留到第①层更早、更省算力，且 why_dropped 仍可归因）
+    assert "STALE" in report.stages[0].dropped
+    assert "不在市" in report.why_dropped("STALE")
+    assert report.universe_source == "warehouse_pit"
+    assert "FRESH" not in report.stages[0].dropped
+
+
+def test_funnel_requires_as_of(warehouse, factors):
+    """as_of 必填：留空等于"用最新数据算历史池"，必须直接拒绝而不是静默放行。"""
     funnel = StockFunnel(warehouse, factors)
-    report = funnel.run()
-    assert report.as_of == ""
-    assert report.stages[0].output_count > 0
+    with pytest.raises(ValueError, match="as_of 必填"):
+        funnel.run()
 
 
 # ============================================================================
@@ -362,12 +389,21 @@ def test_scores_contain_percentile_columns(warehouse, factors, engine):
         assert col in report.scores.columns
 
 
-def test_missing_momentum_falls_back_to_neutral_percentile(warehouse, factors, engine):
-    """因子算不出时，该分项取 0.5 中性分位，而不是 0 —— 否则会无端垫底。"""
+def test_missing_factor_excludes_from_ranking(warehouse, factors, engine):
+    """因子算不出时不得补 0.5 中性分位，而应标记 incomplete 并排除出终选。
+
+    补中性分是危险的：strength+proximity 占 0.7 权重，"算不出来"会稳定优于
+    "算出来很差"，等于系统性把脏数据标的抬进前 20。
+    """
     wh = MarketWarehouse(warehouse.root)
     wh.put("TINY", _ohlcv(n=15, seed=77))
     cfg = FunnelConfig(min_bars=10, final_top_k=50)
     funnel = StockFunnel(warehouse, factors, engine=engine, config=cfg)
     report = funnel.run(as_of="2024-12-31")
+
     if "TINY" in report.scores.index:
-        assert report.scores.loc["TINY", "momentum_pct"] == 0.5
+        # 缺失分项保持 NaN，不补中性值
+        assert pd.isna(report.scores.loc["TINY", "momentum_pct"])
+        assert bool(report.scores.loc["TINY", "incomplete"]) is True
+        # 即使 final_top_k 大到能装下全部候选，也不得进入终选
+        assert "TINY" not in report.final

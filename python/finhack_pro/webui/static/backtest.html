@@ -56,6 +56,9 @@
                                        :value="params.strategy_params[p.name] !== undefined ? params.strategy_params[p.name] : p.default"
                                        @input="params.strategy_params[p.name] = $event.target.value === '' ? undefined : Number($event.target.value)"
                                        class="w-full bg-surface border border-line rounded-sm px-2 py-1 text-xs text-white font-mono focus:border-accent focus:outline-none">
+                                <!-- 参数修改指引（小字）：含义 + 调整方向 + 建议区间，未收录的参数自动隐藏 -->
+                                <span x-show="paramHint(p.name)" x-text="paramHint(p.name)"
+                                      class="block mt-1 text-[10px] leading-snug text-gray-500 font-normal"></span>
                             </label>
                         </template>
                     </div>
@@ -161,6 +164,24 @@
                     </button>
                 </div>
             </div>
+
+            <!-- 可信度护栏提示：信号过少 / 样本不足 / 基准退化（避免小样本与假基准数字误导） -->
+            <div x-show="metrics.signal_count > 0 && metrics.signal_count < 10"
+                 class="mb-3 px-3 py-2 rounded-sm bg-danger/10 border border-danger/30 text-xs text-danger">
+                <span class="font-semibold">⚠ 策略信号过少：</span>
+                <span x-text="'全程仅产生 ' + metrics.signal_count + ' 个信号，回测不具备统计意义。建议调低突破系数 k1/k2（如 0.5→0.2）、缩短 lookback，或换用波动更大的标的，再重跑对比。'"></span>
+            </div>
+            <div x-show="metrics.sample_days > 0 && metrics.annual_return_reliable === false"
+                 class="mb-3 px-3 py-2 rounded-sm bg-warn/10 border border-warn/30 text-xs text-warn">
+                <span class="font-semibold">⚠ 样本不足：</span>
+                <span x-text="'仅 ' + (metrics.sample_days || 0) + ' 个交易日（<半年），年化收益/夏普等已按 252 日折算但统计不可靠；胜率、盈亏比在小样本下易失真，请勿据此判断策略优劣。'"></span>
+            </div>
+            <div x-show="metrics.benchmark_is_fallback === true"
+                 class="mb-3 px-3 py-2 rounded-sm bg-warn/10 border border-warn/30 text-xs text-warn">
+                <span class="font-semibold">⚠ 基准取数失败：</span>
+                <span x-text="'基准已退化为标的自身买入持有，超额收益/Alpha/Beta 无选股意义，已隐藏。'"></span>
+            </div>
+
             <div class="space-y-3">
                 <div class="flex justify-between items-center">
                     <span class="text-xs text-gray-400">总收益率</span>
@@ -182,13 +203,23 @@
                     <span class="text-xs text-gray-400">最大回撤</span>
                     <span class="text-sm font-mono text-down" x-text="(metrics.max_drawdown || 0).toFixed(2) + '%'"></span>
                 </div>
-                <div class="flex justify-between items-center">
-                    <span class="text-xs text-gray-400">胜率</span>
-                    <span class="text-sm font-mono text-white" x-text="(metrics.win_rate || 0).toFixed(2) + '%'"></span>
+                <div class="flex justify-between items-center"
+                     :title="metrics.total_trades < 30 ? '样本仅 ' + (metrics.total_trades || 0) + ' 笔，胜率统计不可靠' : ''">
+                    <span class="text-xs text-gray-400">胜率
+                        <span x-show="metrics.total_trades > 0 && metrics.total_trades < 30" class="text-warn" title="小样本">⚠</span>
+                    </span>
+                    <span class="text-sm font-mono" :class="metrics.total_trades > 0 && metrics.total_trades < 30 ? 'text-warn' : 'text-white'"
+                          x-text="(metrics.win_rate || 0).toFixed(2) + '%'"></span>
                 </div>
-                <div class="flex justify-between items-center">
-                    <span class="text-xs text-gray-400">盈亏比</span>
-                    <span class="text-sm font-mono text-white" x-text="(metrics.profit_loss_ratio || 0).toFixed(2)"></span>
+                <div class="flex justify-between items-center"
+                     :title="metrics.profit_loss_reliable === false ? '无亏损交易，盈亏比无法计算' : (metrics.total_trades < 30 ? '样本仅 ' + (metrics.total_trades || 0) + ' 笔，盈亏比易失真' : '')">
+                    <span class="text-xs text-gray-400">盈亏比
+                        <span x-show="metrics.profit_loss_reliable === false || (metrics.total_trades > 0 && metrics.total_trades < 30)" class="text-warn" title="样本不足">⚠</span>
+                    </span>
+                    <!-- 无亏损样本时盈亏比无意义，显示"—"而非 avg_loss=1 占位产生的假数字 -->
+                    <span class="text-sm font-mono"
+                          :class="metrics.profit_loss_reliable === false || (metrics.total_trades > 0 && metrics.total_trades < 30) ? 'text-warn' : 'text-white'"
+                          x-text="metrics.profit_loss_reliable === false ? '—' : (metrics.profit_loss_ratio || 0).toFixed(2)"></span>
                 </div>
                 <div class="flex justify-between items-center">
                     <span class="text-xs text-gray-400">交易次数</span>
@@ -198,6 +229,26 @@
                     <span class="text-xs text-gray-400">最终权益</span>
                     <span class="text-sm font-mono font-semibold text-white" x-text="formatMoney(metrics.final_equity || 0)"></span>
                 </div>
+                <!-- 相对基准（仅真指数时显示；fallback 时后端已返回 None，前端不展示） -->
+                <template x-if="metrics.benchmark_return != null">
+                    <div class="pt-2 border-t border-line space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-gray-400">
+                                基准收益 <span class="text-gray-500" x-text="metrics.benchmark_name ? '(' + metrics.benchmark_name + ')' : ''"></span>
+                            </span>
+                            <span class="text-sm font-mono" :class="metrics.benchmark_return >= 0 ? 'text-up' : 'text-down'" x-text="(metrics.benchmark_return || 0).toFixed(2) + '%'"></span>
+                        </div>
+                        <div x-show="metrics.excess_return != null" class="flex justify-between items-center">
+                            <span class="text-xs text-gray-400">超额收益</span>
+                            <span class="text-sm font-mono" :class="metrics.excess_return >= 0 ? 'text-up' : 'text-down'" x-text="(metrics.excess_return || 0).toFixed(2) + '%'"></span>
+                        </div>
+                        <div x-show="metrics.alpha != null" class="flex justify-between items-center">
+                            <span class="text-xs text-gray-400">Alpha / Beta</span>
+                            <span class="text-sm font-mono text-white"
+                                  x-text="(metrics.alpha != null ? metrics.alpha.toFixed(2) : '—') + ' / ' + (metrics.beta != null ? metrics.beta.toFixed(2) : '—')"></span>
+                        </div>
+                    </div>
+                </template>
             </div>
 
             <!-- 策略验证结果（README StrategyValidator 7 项） -->

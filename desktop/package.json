@@ -11,6 +11,8 @@
   },
   "scripts": {
     "start": "electron .",
+    "test": "node --test test/lib.test.js",
+    "verify:pack": "node scripts/verify-packaging.js",
     "build": "electron-builder",
     "build:win": "electron-builder --win",
     "build:mac": "electron-builder --mac",

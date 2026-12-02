@@ -73,6 +73,19 @@ class PackageScanner:
         "requests", "urllib", "http", "ftp", "network",
     ]
 
+    # 高危 dunder 属性：沙箱逃逸的标准路径，必须显式拒绝。
+    # `().__class__.__base__.__subclasses__()`、`f.__globals__['__builtins__']`
+    # 这类写法不需要调用任何被禁名字，纯黑名单（eval/open/...) 拦不住。
+    # 注意只拦"逃逸用"的少数几个：__init__ / __name__ 是正常代码必需
+    # （super().__init__() 无处不在），拦了会误伤全部策略。
+    DANGEROUS_DUNDER_ATTRS: Set[str] = {
+        "__globals__", "__builtins__", "__subclasses__",
+        "__base__", "__bases__", "__mro__", "__class__",
+        "__dict__", "__code__", "__closure__", "__func__",
+        "__self__", "__getattribute__", "__getattr__", "__setattr__",
+        "__reduce__", "__reduce_ex__", "__loader__", "__spec__",
+    }
+
     def __init__(self, allowlist_scope: Optional[str] = None):
         """
         Args:
@@ -139,6 +152,14 @@ class PackageScanner:
                             severity="high", line=node.lineno,
                             message=f"禁止调用危险方法: .{func.attr}()",
                         ))
+
+            # 沙箱逃逸：任意位置出现逃逸类 dunder 属性即拒绝（读取也算，
+            # 因为拿到 __globals__/__subclasses__ 就等于拿到整个进程）
+            if isinstance(node, ast.Attribute) and node.attr in self.DANGEROUS_DUNDER_ATTRS:
+                issues.append(SecurityIssue(
+                    severity="high", line=node.lineno,
+                    message=f"禁止访问 dunder 属性: .{node.attr}（沙箱逃逸风险）",
+                ))
 
         return issues
 

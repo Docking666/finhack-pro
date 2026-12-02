@@ -242,24 +242,65 @@ const LayoutKit = {
     },
 };
 
+// 参数修改指引：按参数名索引（跨策略通用），在回测面板每个参数输入框下方
+// 以小字展示「含义 + 调整方向 + 建议区间」，让用户知道该怎么改、改了会怎样。
+// 注意：这里只是「说明文字」，不参与回测计算；真正的参数值来自 BUILTIN_PARAMS /
+// 后端 /api/backtest/strategies 的 params 字段。
+const PARAM_HINTS = {
+    k1: '上轨突破系数，越大越难开仓、信号越少。低波动股（如茅台）建议 0.2~0.3，高波动股 0.5~0.8',
+    k2: '下轨突破系数，越大越难平仓。信号过少时可下调至 0.2 左右，与 k1 可不对称设置',
+    lookback: '通道回看天数，越长区间越宽、信号越少。建议 10~60；信号太少可缩短至 10~20',
+    stop_loss_pct: '止损比例（小数，0.03=3%），跌破买入价该幅度即止损。建议 0.02~0.10；过窄易被震出',
+    take_profit_pct: '止盈比例（小数，0.06=6%），涨到买入价该幅度即止盈。建议 0.04~0.20；过低会过早离场',
+    rsi_period: 'RSI 计算周期，越短越灵敏。建议 7~21',
+    oversold: 'RSI 超卖阈值，低于该值视为超卖买入。建议 20~40',
+    overbought: 'RSI 超买阈值，高于该值视为超买卖出。建议 60~80',
+    bb_period: '布林带计算周期。建议 10~30',
+    bb_std: '布林带标准差倍数，越大轨道越宽。建议 1.5~2.5',
+    use_rsi: '是否启用 RSI 过滤信号',
+    use_bb: '是否启用布林带过滤信号',
+    top_k: '动量策略持仓股票数量。建议 3~10',
+    rebalance_days: '调仓间隔（交易日），越短换手越高。建议 3~20',
+    prediction_horizon: 'ML 预测未来 N 日收益作为标签。建议 3~10',
+    buy_threshold: 'ML 买入置信度阈值，越高越谨慎。建议 0.5~0.8',
+    sell_threshold: 'ML 卖出置信度阈值。建议 0.5~0.8',
+    feature_window: 'ML 特征回看窗口天数。建议 10~60',
+    model_type: 'ML 模型类型（random_forest / xgboost 等）',
+    model_path: '已训练模型文件路径，留空则用内置训练流程',
+};
+// 取参数指引（未收录的参数返回空串，模板里 x-show 会隐藏小字）
+function paramHint(name) {
+    return PARAM_HINTS[name] || '';
+}
+
 // 内置策略参数元数据（回测面板"策略参数（临时调整）"区数据源；
-// 后端 /api/backtest/strategies 暂无 params 字段，前端内置与策略默认值保持一致）
+// 后端 /api/backtest/strategies 也会返回 params，前端在 loadStrategies 中优先合并）。
+// 默认值与策略源码保持一致；stop_loss_pct/take_profit_pct 后端已返回，这里补齐
+// 是为了在无后端 params 时仍能展示完整的 5 个 dual_thrust 参数（含用户常改的止损止盈）。
 const BUILTIN_PARAMS = {
     dual_thrust: [
         { name: 'k1', label: '上轨系数（开仓）', default: 0.5 },
         { name: 'k2', label: '下轨系数（平仓）', default: 0.5 },
         { name: 'lookback', label: '通道回看周期', default: 20 },
+        { name: 'stop_loss_pct', label: '止损比例', default: 0.03 },
+        { name: 'take_profit_pct', label: '止盈比例', default: 0.06 },
     ],
     mean_reversion: [
         { name: 'rsi_period', label: 'RSI 周期', default: 14 },
         { name: 'oversold', label: '超卖阈值', default: 30 },
         { name: 'overbought', label: '超买阈值', default: 70 },
         { name: 'bb_period', label: '布林周期', default: 20 },
+        { name: 'bb_std', label: '布林标准差倍数', default: 2.0 },
+        { name: 'use_rsi', label: '启用RSI', default: true },
+        { name: 'use_bb', label: '启用布林带', default: true },
+        { name: 'stop_loss_pct', label: '止损比例', default: 0.05 },
+        { name: 'take_profit_pct', label: '止盈比例', default: 0.08 },
     ],
     momentum: [
         { name: 'lookback', label: '动量回看周期', default: 20 },
         { name: 'top_k', label: '持仓数量', default: 5 },
         { name: 'rebalance_days', label: '调仓周期', default: 5 },
+        { name: 'stop_loss_pct', label: '止损比例', default: 0.05 },
     ],
 };
 
@@ -1743,6 +1784,11 @@ function backtestPage() {
             }
         },
 
+        // 参数修改指引小字（见全局 PARAM_HINTS）；挂到组件上确保 Alpine 表达式可访问
+        paramHint(name) {
+            return window.paramHint(name);
+        },
+
         // 与默认值不同的参数个数（"已改 N 项"提示用）
         tempParamCount() {
             let n = 0;
@@ -2203,7 +2249,10 @@ function backtestPage() {
                                 borderWidth: 2,
                             },
                             {
-                                label: '基准',
+                                // 图例标注真实基准：真指数显示代码；退化为标的自身时明确标注，
+                                // 避免把"自己和自己比"的线误读成沪深300（可信度护栏）
+                                label: (result.metrics && result.metrics.benchmark_name)
+                                    ? ('基准: ' + result.metrics.benchmark_name) : '基准',
                                 data: benchData,
                                 borderColor: TK('--chart-line2'),
                                 backgroundColor: 'transparent',

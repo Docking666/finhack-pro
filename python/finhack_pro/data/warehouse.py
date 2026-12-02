@@ -52,8 +52,10 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
 import pandas as pd
 
+from finhack_pro.data.symbol_meta import SymbolMetaStore
 from finhack_pro.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -293,6 +295,18 @@ class MarketWarehouse:
         path = self._data_path(symbol, freq)
         existing = self._read_df(path)
 
+        # 复权口径混用检测：同一个文件里不能既有 adj_factor 又混入已折算的 qfq 价。
+        # 一旦混用，get(adjust="qfq") 会把 qfq 价再折算一次（二次复权），
+        # 而且从数据本身看不出来——必须在写入时就告警。
+        if not existing.empty and ("adj_factor" in existing.columns) != ("adj_factor" in incoming.columns):
+            result.warnings.append(
+                "复权口径混用：已存数据{} adj_factor，本次数据{}。"
+                "建议确认数据源 adjust='' 后 overwrite=True 全量重灌".format(
+                    "含" if "adj_factor" in existing.columns else "不含",
+                    "含" if "adj_factor" in incoming.columns else "不含",
+                )
+            )
+
         if existing.empty:
             merged = incoming
             result.rows_new = len(incoming)
@@ -332,9 +346,28 @@ class MarketWarehouse:
         start: str = "",
         end: str = "",
         freq: str = "daily",
+        adjust: str = "raw",
     ) -> pd.DataFrame:
         """读取区间数据。标的不存在时返回**空 DataFrame**——调用方须先用
-        ``exists()`` / ``coverage()`` 判断，不要靠"空结果"推断数据缺失。"""
+        ``exists()`` / ``coverage()`` 判断，不要靠"空结果"推断数据缺失。
+
+        Args:
+            symbol: 标的代码
+            start / end: 日期区间（闭区间）
+            freq: 频率分区
+            adjust: 复权口径
+                - ``"raw"``（默认）：不复权原始价。**仓库里存的就是这个**。
+                - ``"qfq"``：以**本次查询区间末日**的累计因子为 1 做前复权。
+
+        为什么默认 raw：仓库是"永久事实库 + 只增不改"，而前复权价会随每次分红
+        送股整体变动。把 qfq 价写进永久库、再配合 first-write-wins，就会在
+        "上次采集日"留下一个人为跳空（幅度正好等于这段时间的累计除权幅度），
+        回测把它当成真实暴跌 bar。原始价 + 独立因子列才是不随时间漂移的事实。
+
+        为什么 qfq 用"区间末日"而不是"全序列末日"做基准：前者保证同一区间
+        反复读取结果完全一致（新数据追加不影响已读过的窗口），也不会因为
+        读全量和读子区间得到两套价格水平而让涨跌停判定失真。
+        """
         df = self._read_df(self._data_path(symbol, freq))
         if df.empty:
             return df
@@ -344,13 +377,163 @@ class MarketWarehouse:
             # 半开区间 [start, end+1day)：end 当天 00:00 时刻的日线 bar 要保留；
             # 而分钟 bar 的 end 当天（如 09:35）若按 `<= end` 过滤会被整段丢弃。
             df = df[df["date"] < pd.to_datetime(end) + pd.Timedelta(days=1)]
-        return df.reset_index(drop=True)
+        df = df.reset_index(drop=True)
+
+        if adjust and adjust != "raw":
+            df = self._apply_adjust(df, adjust, symbol)
+        return df
+
+    #: 复权价要一起缩放的列（成交额/成交量是"量"与"钱"，不缩放）
+    _PRICE_COLUMNS: Tuple[str, ...] = ("open", "high", "low", "close", "pre_close")
+
+    def _apply_adjust(self, df: pd.DataFrame, mode: str, symbol: str) -> pd.DataFrame:
+        """按 adj_factor 列在读取时折算复权价。"""
+        if mode not in ("qfq",):
+            raise ValueError(
+                f"不支持的复权口径: {mode}（仅支持 'raw' / 'qfq'；"
+                "后复权请自行用 adj_factor 计算，避免语义歧义）"
+            )
+        if df.empty:
+            return df
+        if "adj_factor" not in df.columns:
+            raise ValueError(
+                f"{symbol} 缺少 adj_factor 列，无法做 {mode} 复权。"
+                "请重新采集（数据源需提供复权因子），或用 adjust='raw' 读取。"
+            )
+
+        factors = pd.to_numeric(df["adj_factor"], errors="coerce")
+        if factors.isna().all():
+            raise ValueError(f"{symbol} adj_factor 全为空，无法复权")
+        base = float(factors.iloc[-1])
+        if base <= 0:
+            raise ValueError(f"{symbol} 区间末日 adj_factor={base} 非法")
+
+        out = df.copy()
+        ratio = factors / base
+        for col in self._PRICE_COLUMNS:
+            if col in out.columns:
+                out[col] = pd.to_numeric(out[col], errors="coerce") * ratio
+        out["adj_mode"] = mode
+        return out
 
     def exists(self, symbol: str, freq: str = "daily") -> bool:
         return self._data_path(symbol, freq).exists()
 
     def symbols(self, freq: str = "daily") -> List[str]:
         return sorted(self._load_index(freq).keys())
+
+    def symbol_meta(self) -> SymbolMetaStore:
+        """标的元数据仓库（惰性加载，随 warehouse 目录走）。"""
+        store = getattr(self, "_symbol_meta_store", None)
+        if store is None:
+            store = SymbolMetaStore(self.root)
+            self._symbol_meta_store = store
+        return store.load()
+
+    def universe(
+        self,
+        as_of: str,
+        freq: str = "daily",
+        max_stale_days: int = 10,
+    ) -> List[str]:
+        """历史股票池（PIT）—— 用于消除幸存者偏差。
+
+        为什么不能直接用 ``symbols()``：它是"**今天**仓库里有哪些标的"。
+        拿它回测 2020 年，会把 2021 年才上市的票塞进 2020 年的候选池
+        （未来信息），也会漏掉当年在市、后来退市/被并购的票
+        （幸存者偏差，收益被系统性高估）。
+
+        这里用覆盖区间做两件事（不依赖任何外部上市日期表）：
+
+        - **排除尚未上市**：``coverage.start > as_of`` 的标的不可能可交易
+        - **排除已经不在市**：``coverage.end`` 早于 as_of 超过 ``max_stale_days``
+          个交易日的标的，在 as_of 当天没有行情可成交
+
+        已知边界（必须诚实标注，不能假装解决）：
+        ``coverage.start`` 是"仓库里第一根 bar"，若采集起点晚于真实上市日
+        （例如 --start 2020），则无法区分"2020 年上市"与"数据只从 2020 开始采"。
+        为了让这种情形不至于被误杀，**只有明显晚于全库最早日期的标的**
+        才被当作"尚未上市"；其余一律放行。
+        """
+        # 优先走真实上市/退市日期（由 scripts/sync_symbol_meta.py 从 stockdb 在线
+        # 接口 get_all_securities 落盘）。这是唯一能覆盖"已退市但曾在市"的途径；
+        # 没有元数据时再退回覆盖区间近似。
+        meta = self.symbol_meta()
+        if meta.available():
+            return meta.universe(as_of)
+
+        cov = self.coverage(freq)
+        if not cov:
+            return []
+
+        target = pd.to_datetime(as_of)
+        entries = []
+        for sym, info in cov.items():
+            try:
+                lo = pd.to_datetime(info["start"])
+                hi = pd.to_datetime(info["end"])
+            except (KeyError, ValueError, TypeError):
+                continue
+            entries.append((sym, lo, hi))
+        if not entries:
+            return []
+
+        # 全库最早日期：等于它的标的，其 start 更可能是"采集起点"而非"上市日"
+        global_start = min(lo for _, lo, _ in entries)
+
+        out: List[str] = []
+        for sym, lo, hi in entries:
+            if lo > target:
+                continue  # 决策日尚未上市
+            if hi < target:
+                gap = int(np.busday_count(hi.date(), target.date()))
+                if gap > max_stale_days:
+                    continue  # 决策日已无行情（退市/长停）
+            # start 明显晚于全库起点 => 大概率真在此后上市；否则视为"日期未知"放行
+            if lo > global_start and lo > target:
+                continue
+            out.append(sym)
+        return sorted(set(out))
+
+    def universe_stats(
+        self, as_of: str, freq: str = "daily", max_stale_days: int = 10
+    ) -> Dict[str, Any]:
+        """股票池构造的可解释摘要，供报告标注幸存者偏差风险。"""
+        cov = self.coverage(freq)
+        total = len(cov)
+        picked = self.universe(as_of, freq=freq, max_stale_days=max_stale_days)
+        not_listed = 0
+        gone = 0
+        target = pd.to_datetime(as_of)
+        for info in cov.values():
+            try:
+                lo = pd.to_datetime(info["start"])
+                hi = pd.to_datetime(info["end"])
+            except (KeyError, ValueError, TypeError):
+                continue
+            if lo > target:
+                not_listed += 1
+            elif hi < target and int(np.busday_count(hi.date(), target.date())) > max_stale_days:
+                gone += 1
+        meta = self.symbol_meta()
+        if meta.available():
+            out = meta.stats(as_of)
+            out["warehouse_total"] = total
+            # 有权威元数据后，"退市股从未入库"的风险已被消除
+            out["delisted_never_ingested_risk"] = False
+            return out
+
+        return {
+            "source": "coverage",
+            "as_of": as_of,
+            "warehouse_total": total,
+            "universe_size": len(picked),
+            "excluded_not_listed": not_listed,
+            "excluded_not_trading": gone,
+            # 仓库里只有"曾经采到过"的标的：若数据源只给在市清单，
+            # 已退市标的从未入库，这部分偏差无法用过滤消除，只能如实标注。
+            "delisted_never_ingested_risk": True,
+        }
 
     def coverage(self, freq: str = "daily") -> Dict[str, Dict[str, Any]]:
         """覆盖度索引。索引缺失时回扫目录重建（而非返回空）。"""

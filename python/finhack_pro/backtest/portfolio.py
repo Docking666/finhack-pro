@@ -76,6 +76,72 @@ class PortfolioMetrics:
     profit_loss_ratio: float = 0.0
     total_trades: int = 0
     turnover: float = 0.0
+    #: 已完整配对（买入->卖出）的平仓笔数。=0 表示"没有可统计的平仓样本"，
+    #: 此时 win_rate/profit_loss_ratio 都是占位 0，不代表"胜率 0%"。
+    closed_trades: int = 0
+
+
+def _match_closed_trades(trades: List[Dict[str, Any]]) -> tuple:
+    """按标的做 FIFO 买卖配对，返回 (win_rate, profit_loss_ratio, closed_count)。
+
+    为什么不能用 `value > 0` 判盈亏：`value` 是成交金额（shares*price），
+    天然恒为正，于是"盈利笔数 == 卖出笔数"，胜率恒为 1.0、盈亏比恒为 0。
+    必须以「卖出净额 − 对应买入成本」判定，否则整份组合绩效报告不可信。
+
+    成本口径：
+      - 买入价已含滑点（_rebalance 里 `price*(1+slippage)` 已写进 trade['price']）
+      - 佣金按本次成交股数摊到每股，计入该股成本
+      - 卖出佣金按比例从卖出净额中扣除
+    未配对（仍在持仓）的买入不计入胜率，避免把浮盈浮亏混进已实现统计。
+    """
+    lots: Dict[str, List[List[float]]] = {}
+    wins = 0
+    closed = 0
+    gross_win = 0.0
+    gross_loss = 0.0
+
+    for t in trades:
+        symbol = t.get("symbol", "")
+        shares = float(t.get("shares", 0) or 0)
+        price = float(t.get("price", 0) or 0)
+        fee = float(t.get("commission", 0) or 0)
+        side = t.get("side")
+        if shares <= 0 or price <= 0:
+            continue
+
+        if side == "buy":
+            lots.setdefault(symbol, []).append([shares, price + fee / shares])
+            continue
+        if side != "sell":
+            continue
+
+        remaining = shares
+        sell_unit_net = price - fee / shares
+        pnl = 0.0
+        queue = lots.setdefault(symbol, [])
+        while remaining > 1e-9 and queue:
+            lot = queue[0]
+            matched = min(remaining, lot[0])
+            pnl += (sell_unit_net - lot[1]) * matched
+            lot[0] -= matched
+            remaining -= matched
+            if lot[0] <= 1e-9:
+                queue.pop(0)
+
+        # 没有可配对的买入（数据异常/初始持仓），不臆造盈亏，直接跳过
+        if shares - remaining <= 1e-9:
+            continue
+
+        closed += 1
+        if pnl > 0:
+            wins += 1
+            gross_win += pnl
+        else:
+            gross_loss += -pnl
+
+    win_rate = wins / closed if closed else 0.0
+    profit_loss_ratio = gross_win / gross_loss if gross_loss > 0 else 0.0
+    return win_rate, profit_loss_ratio, closed
 
 
 @dataclass
@@ -89,6 +155,9 @@ class PortfolioBacktestConfig:
     allocation_method: str = "equal"      # equal / risk_parity / custom
     custom_weights: Dict[str, float] = field(default_factory=dict)
     commission_rate: float = 0.0003
+    #: None = 按成交日查表（2023-08-28 起卖出单边 0.05%）
+    stamp_tax_rate: Optional[float] = None
+    min_commission: float = 5.0            # 单笔佣金下限（A 股通行 5 元）
     slippage: float = 0.001
     risk_free_rate: float = 0.03          # 无风险利率 (年化)
 
@@ -145,6 +214,15 @@ class PortfolioEngine:
             config: 组合回测配置
         """
         self.config = config
+        from finhack_pro.backtest.costs import CostModel
+
+        # 成本口径唯一来源，与单标的引擎共用（含 5 元佣金下限、印花税按日查表、过户费）
+        self._cost = CostModel.from_rates(
+            commission_rate=config.commission_rate,
+            stamp_tax_rate=config.stamp_tax_rate,
+            slippage=config.slippage,
+            min_commission=config.min_commission,
+        )
         self._validate_config()
 
     def _validate_config(self) -> None:
@@ -598,7 +676,8 @@ class PortfolioEngine:
                 shares_to_sell = diff / price
                 sell_price = price * (1 - slippage)
                 proceeds = shares_to_sell * sell_price
-                commission = max(proceeds * commission_rate, 0.0)
+                fees = self._cost.sell(proceeds)
+                commission = fees.total
                 net_proceeds = proceeds - commission
 
                 sell_trades.append({
@@ -635,9 +714,23 @@ class PortfolioEngine:
             if diff > 0:
                 # 需要买入
                 buy_price = price * (1 + slippage)
-                shares_to_buy = diff / buy_price
+                # 买入必须整手（A 股 100 股/手）。不取整会让资金利用率虚高到 100.0%，
+                # 实际总有 0~2% 现金残渣。
+                shares_to_buy = (diff / buy_price // 100) * 100
+                # 费用会挤占资金：目标手数买不起时按手递减，直到装得下。
+                # 直接放弃会导致"卖出刚好够买"的场景整笔不成交（现金差几块钱）。
+                while shares_to_buy > 0:
+                    cost = shares_to_buy * buy_price
+                    fees = self._cost.buy(cost)
+                    if cost + fees.total <= cash:
+                        break
+                    shares_to_buy -= 100
+                if shares_to_buy <= 0:
+                    continue
+
                 cost = shares_to_buy * buy_price
-                commission = max(cost * commission_rate, 0.0)
+                fees = self._cost.buy(cost)
+                commission = fees.total
                 total_cost = cost + commission
 
                 if total_cost <= cash:
@@ -730,9 +823,13 @@ class PortfolioEngine:
         if len(daily_returns) > 1:
             downside_returns = daily_returns[daily_returns < 0]
             if len(downside_returns) > 0 and downside_returns.std() > 0:
-                downside_vol = downside_returns.std() * np.sqrt(252)
+                # 分子分母必须同频：下行波动保持日频，年化只在最后乘一次 √252。
+                # 原先 downside_vol 已乘 √252、整体又乘一次 √252，结果被缩小 252 倍
+                # （实测 1.5 的 Sortino 显示成 0.09），指标完全失去可比性。
                 metrics.sortino_ratio = (
-                    (daily_returns.mean() - rf_daily) / downside_vol * np.sqrt(252)
+                    (daily_returns.mean() - rf_daily)
+                    / downside_returns.std()
+                    * np.sqrt(252)
                 )
             else:
                 metrics.sortino_ratio = 0.0
@@ -742,19 +839,14 @@ class PortfolioEngine:
         # 交易统计
         metrics.total_trades = len(trades)
 
-        # 胜率和盈亏比
-        sell_trades = [t for t in trades if t.get('side') == 'sell']
-        # 简化处理：使用交易价值变化来判断盈亏
-        # 在组合回测中，盈亏需要追踪每笔交易的完整买入卖出对
-        # 这里使用简化逻辑
-        if sell_trades:
-            profitable = sum(
-                1 for t in sell_trades
-                if t.get('value', 0) > 0
-            )
-            metrics.win_rate = profitable / len(sell_trades)
-        else:
-            metrics.win_rate = 0.0
+        # 胜率和盈亏比：必须按 FIFO 配对买卖单算已实现盈亏。
+        # 旧实现对每笔卖出判断 `value > 0`，而 value 是成交金额恒为正，
+        # 导致胜率恒 100%、盈亏比恒 0 —— 属于纯假指标。
+        (
+            metrics.win_rate,
+            metrics.profit_loss_ratio,
+            metrics.closed_trades,
+        ) = _match_closed_trades(trades)
 
         # 换手率
         if len(equity) > 0:

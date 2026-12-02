@@ -10,11 +10,23 @@ data:
   source: "akshare"
   tushare_token: ""
   cache_dir: "data/cache"
+  # 数据源模式（三选一）：
+  #   api    轻量（默认）——走在线行情 API，不依赖本地引擎，Web 端开箱可用
+  #   local  本地化      ——走 stockdb 全量本地数据（需先同步 + 启动引擎），离线可用
+  #   online 在线可选    ——走 stockdb 在线 MCP（免本地引擎，但需账号验证、
+  #                        有速率限制、不承担批量历史 K 线）
+  # 显式配置 sources 时以 sources 为准。
+  mode: "api"
+  local_source: "free_stockdb"
+  # stockdb 在线 MCP 地址（mode=online 时使用）。上游的 1783355894 是整数形式
+  # IPv4（=106.75.217.246），Python 解析不了，故写点分地址。
+  # stockdb_online_url: "http://106.75.217.246:7898/mcp"
 
 backtest:
   initial_capital: 1000000.0
   commission_rate: 0.0003
-  stamp_tax_rate: 0.001
+  # 留空 = 按成交日查表（2023-08-28 起 0.05%）；填数字则固定该值
+  stamp_tax_rate: null
   slippage: 0.001
   benchmark: "000300.SH"
 

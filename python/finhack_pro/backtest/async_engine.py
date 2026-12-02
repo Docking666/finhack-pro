@@ -54,7 +54,8 @@ logger = get_logger(__name__)
 class AsyncEngineConfig:
     """异步引擎配置"""
     commission_rate: float = 0.0003
-    stamp_tax_rate: float = 0.001
+    #: None = 按成交日查表（2023-08-28 起卖出单边 0.05%）；显式值则固定
+    stamp_tax_rate: Optional[float] = None
     slippage: float = 0.001
     initial_capital: float = 1_000_000.0
     time_column: str = "date"
@@ -70,11 +71,12 @@ class AsyncEngineConfig:
     save_snapshots: bool = True       # 是否保存完整状态快照
     snapshot_interval: int = 1        # 快照保存间隔（每N个bar保存一次）
 
-    # 精度约束（A股交易规则，与 VectorizedEngine 对齐）
-    enable_limit_up_down: bool = False  # 涨跌停约束：涨停拒买/跌停拒卖
-    enable_t1: bool = False             # T+1 规则：当日买入次日才可卖
-    enable_suspension: bool = False     # 停牌处理：停牌 bar 跳过成交
-    enable_price_tick: bool = False     # 最小变动价位 0.01
+    # 精度约束（A股交易规则）。默认开启：这是制度，不是可选精度；
+    # 关闭会得到不可实盘的漂亮曲线，仅在做简化撮合对比时显式关闭。
+    enable_limit_up_down: bool = True   # 涨跌停约束：涨停拒买/跌停拒卖
+    enable_t1: bool = True              # T+1 规则：当日买入次日才可卖
+    enable_suspension: bool = True      # 停牌处理：停牌 bar 跳过成交
+    enable_price_tick: bool = True      # 最小变动价位 0.01
     slippage_model: str = "fixed"       # 滑点模型: fixed / volume_proportional / impact_cost
 
 
@@ -129,6 +131,13 @@ class AsyncEventEngine:
     
     def __init__(self, config: Optional[AsyncEngineConfig] = None):
         self.config = config or AsyncEngineConfig()
+        from finhack_pro.backtest.costs import CostModel
+
+        self._cost = CostModel.from_rates(
+            commission_rate=self.config.commission_rate,
+            stamp_tax_rate=self.config.stamp_tax_rate,
+            slippage=self.config.slippage,
+        )
         self._latency_sim = LatencySimulator(self.config.latency)
         # 撮合精度约束闸门（与 VectorizedEngine 共用）
         from finhack_pro.backtest.execution import ExecutionConfig, ExecutionGate
@@ -285,7 +294,8 @@ class AsyncEventEngine:
                 if not isinstance(signal, Signal):
                     continue
                 
-                # 精度约束检查（涨跌停/停牌/T+1），通过后才继续撮合
+                # 精度约束检查（涨跌停/停牌/T+1/流动性），通过后才继续撮合
+                max_volume = None
                 if self.config.enable_limit_up_down or self.config.enable_suspension or self.config.enable_t1:
                     position_info = portfolio.positions.get(symbol, {"volume": position_volume, "cost": position_cost, "pnl": 0.0})
                     gate_check = self._gate.check_and_fill(
@@ -298,6 +308,8 @@ class AsyncEventEngine:
                     if not gate_check.executed:
                         logger.debug(f"[AsyncEventEngine] 信号被拒({gate_check.reject_reason}): {symbol} {signal_time}")
                         continue
+                    # 流动性上限：成交不得超过该 bar 成交量的 max_participation
+                    max_volume = gate_check.fill_volume
                 
                 # 关键：使用成交时刻（非信号时刻）的价格
                 fill_price = self._latency_sim.get_fill_price(
@@ -317,6 +329,7 @@ class AsyncEventEngine:
                     position_cost=position_cost,
                     symbol=symbol,
                     portfolio_snapshot_hash=portfolio_snap.hash(),
+                    max_volume=max_volume,
                 )
                 
                 if trade:
@@ -422,6 +435,7 @@ class AsyncEventEngine:
         position_cost: float,
         symbol: str,
         portfolio_snapshot_hash: str,
+        max_volume: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
         """执行交易信号（使用成交价格）"""
         trade = None
@@ -429,10 +443,13 @@ class AsyncEventEngine:
         if signal.direction == SignalDirection.BUY:
             available_cash = portfolio.cash * 0.9
             volume = int(available_cash / fill_price / 100) * 100
+            if max_volume is not None:
+                volume = min(volume, (max_volume // 100) * 100)
             
             if volume > 0:
                 cost = volume * fill_price
-                commission = cost * self.config.commission_rate
+                fees = self._cost.buy(cost)
+                commission = fees.total
                 portfolio.cash -= (cost + commission)
                 position_volume += volume
                 position_cost = (position_cost * (position_volume - volume) + cost) / position_volume
@@ -459,12 +476,19 @@ class AsyncEventEngine:
         
         elif signal.direction == SignalDirection.SELL:
             if position_volume > 0:
-                revenue = position_volume * fill_price
-                commission = revenue * self.config.commission_rate
-                stamp_tax = revenue * self.config.stamp_tax_rate
-                pnl = revenue - position_volume * position_cost - commission - stamp_tax
+                # 流动性不足时允许部分卖出（现实里就是分批出）
+                sell_volume = position_volume
+                if max_volume is not None:
+                    sell_volume = min(position_volume, max_volume)
+                if sell_volume <= 0:
+                    return None
+                revenue = sell_volume * fill_price
+                fees = self._cost.sell(revenue, fill_time)
+                commission = fees.commission
+                stamp_tax = fees.stamp_tax
+                pnl = revenue - sell_volume * position_cost - fees.total
                 
-                portfolio.cash += (revenue - commission - stamp_tax)
+                portfolio.cash += (revenue - fees.total)
                 
                 trade = {
                     "datetime": fill_time.isoformat(),
@@ -472,21 +496,23 @@ class AsyncEventEngine:
                     "symbol": symbol,
                     "direction": "sell",
                     "price": fill_price,
-                    "volume": position_volume,
+                    "volume": sell_volume,
                     "commission": commission + stamp_tax,
                     "pnl": pnl,
-                    "position_volume": 0,
-                    "position_cost": 0.0,
+                    "position_volume": position_volume - sell_volume,
+                    "position_cost": position_cost if position_volume > sell_volume else 0.0,
                     "cash_after": portfolio.cash,
                     "portfolio_hash": portfolio_snapshot_hash,
                 }
                 
-                position_volume = 0
-                position_cost = 0.0
+                position_volume -= sell_volume
+                if position_volume <= 0:
+                    position_volume = 0
+                    position_cost = 0.0
                 
                 if symbol in portfolio.positions:
                     portfolio.positions[symbol] = {
-                        "volume": 0, "cost": 0.0, "pnl": pnl,
+                        "volume": position_volume, "cost": position_cost, "pnl": pnl,
                     }
         
         return trade

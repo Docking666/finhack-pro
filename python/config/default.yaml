@@ -11,7 +11,8 @@ backtest:
   commission_rate: 0.0003
   initial_capital: 1000000.0
   slippage: 0.001
-  stamp_tax_rate: 0.001
+  # null = 按成交日查表（2023-08-28 起 0.05%）
+  stamp_tax_rate: null
 data:
   akshare_hist_api: tx
   cache_dir: data/cache
@@ -19,11 +20,12 @@ data:
   default_end: '2024-12-31'
   default_start: '2020-01-01'
   source: akshare
-  sources:
-  - baostock
-  - akshare_sina
-  - akshare_tx
-  - akshare_em
+  # 数据源模式：api=轻量在线（默认）/ local=stockdb 全量本地 / online=stockdb 在线 MCP
+  # 说明：这里刻意**不写** sources 列表 —— 显式 sources 优先级高于 mode，
+  # 写了它就等于把模式开关废掉（之前默认值把 baostock 排在最前，而 baostock
+  # 未必安装，实际每次都要先失败一次再回退）。
+  mode: api
+  local_source: free_stockdb
   tushare_token: ''
 environment: backtest
 llm:

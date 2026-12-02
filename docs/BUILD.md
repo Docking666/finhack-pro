@@ -110,15 +110,31 @@ pip install -r requirements-build.txt
 pyinstaller pyinstaller.spec --clean
 ```
 
-### 3. 构建桌面应用
+### 3. 把后端产物放进桌面工程的打包目录
+
+`electron-builder` 的 `extraResources` 读取 `desktop/build/backend/`。
+**这一步不能跳过**：`beforePack` 钩子会校验该目录，缺失直接中止打包
+（而不是像以前那样静默产出一个"装完打不开"的安装包）。
+
+> 注意：`pyinstaller.spec` 是 **onefile** 模式，产物是单个文件
+> `python/dist/finhack-backend.exe`（macOS 为 `python/dist/finhack-backend`），
+> 不是一个目录。旧文档里的 `cp -r dist/finhack-backend/*` 是 onedir 写法，已废弃。
 
 ```bash
-cd ../desktop
-npm install
-npm run build:mac
+mkdir -p desktop/build/backend
+cp python/dist/finhack-backend.exe desktop/build/backend/    # macOS: cp python/dist/finhack-backend desktop/build/backend/
 ```
 
-### 4. 输出文件
+### 4. 构建桌面应用
+
+```bash
+cd desktop
+npm install
+npm run verify:pack     # 可选：先手动预检资源是否齐全
+npm run build:win       # 或 build:mac / build:linux
+```
+
+### 5. 输出文件
 
 构建完成后，安装包位于：
 
@@ -294,16 +310,16 @@ mac:
   icon: assets/icon.icns
   category: public.app-category.finance
 
-# 包含额外文件
+# 后端可执行文件（PyInstaller onefile 产物已复制到 build/backend/）
+# beforePack 钩子会校验该目录，缺后端/图标直接中止打包
+beforePack: scripts/verify-packaging.js
 extraResources:
-  - from: ../python/dist
-    to: python
+  - from: build/backend
+    to: backend
     filter:
       - "**/*"
-  - from: ../desktop/assets
-    to: assets
-    filter:
-      - "**/*"
+  - from: scripts/setup_env.py
+    to: scripts/setup_env.py
 ```
 
 ### 减小安装包体积

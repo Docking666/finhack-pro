@@ -55,7 +55,33 @@ npm install
 ### 开发运行
 
 ```bash
+npm install
 npm start
+```
+
+启动逻辑（2026-12 修订）：
+
+- 后端入口是 **`python -m finhack_pro.webui.standalone`**，由 `src/lib/backend-entry.js`
+  解析。此前只找 `python/main.py → app.py → run.py → server.py`，四个都不存在，
+  于是 spawn 失败 → 加载窗空等 60 秒 → 静默退出（表现为"闪退"）。
+- 端口默认 8000，被占用时自动在 8000~8010 内顺延（原实现直接弹框退出）。
+- 全部输出落盘到 `<userData>/logs/app-YYYYMMDD.log`，托盘菜单里有「打开日志目录」。
+- 单实例锁：重复点击图标只会把已有窗口提到前面，不会再起一个后端抢端口。
+
+### 测试
+
+```bash
+npm test            # node --test，零依赖，覆盖入口解析/日志/端口
+npm run verify:pack # 打包资源预检（缺后端或图标会直接列出补齐命令）
+```
+
+### 运行时热补丁（默认关闭）
+
+`_MEI` 静态文件补丁与 `py_patch` 模块注入都**默认禁用**：它们让"运行中的代码 ≠
+安装包里的代码"，出了问题无法判断用户跑的是哪一版。确需应急可显式开启：
+
+```bash
+FINHACK_ALLOW_RUNTIME_PATCH=1 npm start
 ```
 
 ### 构建应用
@@ -93,10 +119,10 @@ npm run build:mac
 ### 主进程配置 (src/main.js)
 
 ```javascript
-const BACKEND_HOST = 'localhost';  // 后端主机
-const BACKEND_PORT = 8000;         // 后端端口
-const WINDOW_WIDTH = 1400;         // 窗口宽度
-const WINDOW_HEIGHT = 900;         // 窗口高度
+const BACKEND_HOST = 'localhost';        // 后端主机
+const PREFERRED_BACKEND_PORT = 8000;    // 首选端口（被占用时自动顺延）
+const WINDOW_WIDTH = 1400;              // 窗口宽度
+const WINDOW_HEIGHT = 900;              // 窗口高度
 ```
 
 ### 打包配置 (electron-builder.yml)

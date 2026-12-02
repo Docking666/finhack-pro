@@ -131,11 +131,15 @@ class TestPortfolioEngine:
 
     def test_rebalance(self):
         """测试再平衡逻辑"""
+        # 本用例只验证再平衡的买卖配对，不测成本；把成本显式归零，
+        # 否则 5 元佣金下限会让"卖出所得刚好够买"的场景差几块钱而买不进。
         config = PortfolioBacktestConfig(
             symbols=["AAPL", "MSFT"],
             allocation_method="equal",
             initial_capital=1_000_000,
             commission_rate=0.0,
+            min_commission=0.0,
+            stamp_tax_rate=0.0,
             slippage=0.0,
         )
         engine = PortfolioEngine(config)

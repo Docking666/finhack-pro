@@ -351,6 +351,7 @@ def build_source_chain(
     warehouse_backend: str = "auto",
     free_stockdb_host: str = "",
     free_stockdb_port: int = 7899,
+    stockdb_online_url: str = "",
 ) -> List[BaseDataSource]:
     """按配置构建数据源链（按优先级排列，失败时依序真实回退）。
 
@@ -385,6 +386,7 @@ def build_source_chain(
             "warehouse_backend": warehouse_backend,
             "free_stockdb_host": free_stockdb_host,
             "free_stockdb_port": free_stockdb_port,
+            "stockdb_online_url": stockdb_online_url,
         }
         for name in sources:
             name = (name or "").strip().lower()

@@ -243,7 +243,14 @@ class TestVectorizedEngine:
                     fast = np.mean(self.prices[-5:])
                     slow = np.mean(self.prices[-20:])
                     if fast > slow:
-                        return [Signal(direction=SignalDirection.BUY, strength=0.5)]
+                        # Signal 必填字段是 symbol/direction/price；这里曾写成
+                        # strength=0.5（Signal 没有该字段）→ 每次调用都抛 TypeError，
+                        # 被引擎 except 吞掉后变成"零成交"，测试却仍然通过。
+                        return [Signal(
+                            symbol=bar.symbol,
+                            direction=SignalDirection.BUY,
+                            price=bar.close,
+                        )]
                 return []
 
         return MAStrategy()
@@ -300,7 +307,14 @@ class TestNumPyAccelerated:
                     fast = np.mean(self.prices[-5:])
                     slow = np.mean(self.prices[-20:])
                     if fast > slow:
-                        return [Signal(direction=SignalDirection.BUY, strength=0.5)]
+                        # Signal 必填字段是 symbol/direction/price；这里曾写成
+                        # strength=0.5（Signal 没有该字段）→ 每次调用都抛 TypeError，
+                        # 被引擎 except 吞掉后变成"零成交"，测试却仍然通过。
+                        return [Signal(
+                            symbol=bar.symbol,
+                            direction=SignalDirection.BUY,
+                            price=bar.close,
+                        )]
                 return []
 
         return MAStrategy()
