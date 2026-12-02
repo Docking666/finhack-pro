@@ -80,8 +80,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output-dir",
         type=str,
-        default="data",
-        help="数据输出目录 (默认: data)",
+        default="",
+        help="CSV 模式输出目录（默认 <data_root>/csv；仓库模式不受此参数影响）",
     )
     parser.add_argument(
         "--add-indicators",
@@ -100,7 +100,7 @@ def parse_args() -> argparse.Namespace:
         "--warehouse-dir",
         type=str,
         default="",
-        help=f"仓库根目录 (默认取配置 data.warehouse_dir)",
+        help="仓库根目录 (默认取配置 data.warehouse_dir)",
     )
     parser.add_argument(
         "--workers",
@@ -168,15 +168,18 @@ def main() -> None:
     logger.info(f"时间范围: {args.start} ~ {args.end or '今天'}")
     logger.info(f"输出目录: {args.output_dir}")
 
-    # 创建输出目录
-    output_dir = Path(args.output_dir)
+    # 所有落盘路径由 data_root 统一派生；未配置时直接报错，不静默写系统盘
+    from finhack_pro.config import require_data_root
+
+    data_root = require_data_root()
+    output_dir = Path(args.output_dir) if args.output_dir else data_root / "csv"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # 初始化数据获取器
     fetcher = DataFetcher(
         source=args.source,
         tushare_token=args.tushare_token or config.data.tushare_token,
-        cache_dir=str(output_dir / "cache"),
+        cache_dir=config.data.cache_dir,
     )
 
     # ---- 仓库模式：断点续传 + 限流 + 失败显式化 ----

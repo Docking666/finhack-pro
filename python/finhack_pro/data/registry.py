@@ -333,6 +333,7 @@ def _register_builtins() -> None:
         TushareDataSource,
         WarehouseDataSource,
     )
+    from finhack_pro.data.stockdb_online import StockDBOnlineDataSource
 
     builtins: List[Tuple[str, Callable[..., Any], str, Tuple[str, ...]]] = [
         (
@@ -370,6 +371,13 @@ def _register_builtins() -> None:
             "free_stockdb",
             lambda **cfg: FreeStockDBSource(**cfg),
             "free-stockdb 本地数据引擎（须先启动 stockdb.exe；只连本机，见其模块文档的 mock 数据风险）",
+            (),
+        ),
+        (
+            "stockdb_online",
+            lambda **cfg: StockDBOnlineDataSource(**cfg),
+            "stockdb 在线 MCP（可选：免本地引擎，但需账号验证、有速率限制，"
+            "不承担批量历史 K 线；见 stockdb_online.py 模块文档）",
             (),
         ),
     ]

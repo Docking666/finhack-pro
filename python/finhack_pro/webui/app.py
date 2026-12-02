@@ -217,7 +217,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             logger.info("WebUI将以受限模式运行(流水线功能不可用，请检查API配置)")
 
         logger.info("FinHack Pro WebUI 启动完成")
-        logger.info("访问 http://localhost:8000 打开管理界面")
+        logger.info(f"访问 http://localhost:{os.environ.get('FINHACK_WEB_PORT', 8000)} 打开管理界面")
 
     # ---- 关闭事件 ----
     @app.on_event("shutdown")

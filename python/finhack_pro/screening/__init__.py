@@ -32,6 +32,11 @@ from finhack_pro.screening.compiler import (
     chat_fn_from_llm_client,
 )
 from finhack_pro.screening.engine import ScreenEngine, ScreenHit, ScreenResult
+from finhack_pro.screening.factor_eval import (
+    FactorEvalConfig,
+    FactorEvalResult,
+    FactorEvaluator,
+)
 from finhack_pro.screening.factors import (
     FactorFn,
     FactorRegistry,
@@ -84,4 +89,8 @@ __all__ = [
     "FunnelReport",
     "StageResult",
     "FinalSelectFn",
+    # 因子有效性检验（IC / ICIR / 分层）
+    "FactorEvaluator",
+    "FactorEvalConfig",
+    "FactorEvalResult",
 ]

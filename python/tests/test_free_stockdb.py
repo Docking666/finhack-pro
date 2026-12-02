@@ -229,6 +229,68 @@ def test_no_factor_series_returns_raw():
 
 
 # ============================================================================
+# 原始价 + 因子列（仓库口径）
+# ============================================================================
+
+
+def test_with_factor_returns_raw_prices_and_cum_series():
+    """仓库应存「原始价 + adj_factor」，由读取时折算。
+
+    这样增量追加不会在接缝处造出除权跳空；落盘前就 qfq 则必然有跳空。
+    """
+    eng = _ok_engine()
+    client = FreeStockDBClient(transport=eng)
+    df = client.get_daily_frame(
+        "600519", "2024-06-01", "2024-06-30", adjust="", with_factor=True
+    )
+
+    # 价格是原始价：除权日前 102，不是 51
+    assert df.loc[df["date"] == "2024-06-09", "close"].iloc[0] == pytest.approx(102.0)
+    assert df.loc[df["date"] == "2024-06-10", "close"].iloc[0] == pytest.approx(51.0)
+
+    # 因子按"取 <= 该日的最近一次除权"：6-09 用 1.0，6-10 起用 2.0
+    assert df.loc[df["date"] == "2024-06-05", "adj_factor"].iloc[0] == pytest.approx(1.0)
+    assert df.loc[df["date"] == "2024-06-09", "adj_factor"].iloc[0] == pytest.approx(1.0)
+    assert df.loc[df["date"] == "2024-06-10", "adj_factor"].iloc[0] == pytest.approx(2.0)
+    assert df.loc[df["date"] == "2024-06-11", "adj_factor"].iloc[0] == pytest.approx(2.0)
+
+
+def test_with_factor_absent_by_default():
+    """不传 with_factor 时不带该列（存量调用零破坏）。"""
+    client = FreeStockDBClient(transport=_ok_engine())
+    df = client.get_daily_frame("600519", "2024-06-01", "2024-06-30", adjust="")
+    assert "adj_factor" not in df.columns
+
+
+def test_factor_on_handles_pre_listing_dates():
+    """早于首个除权日的交易日，因子取 1.0（不是 None）。"""
+    dates = ["20240101", "20240610"]
+    cums = [1.0, 2.0]
+    assert FreeStockDBClient._factor_on(dates, cums, "20231220") == pytest.approx(1.0)
+    assert FreeStockDBClient._factor_on(dates, cums, "20240609") == pytest.approx(1.0)
+    assert FreeStockDBClient._factor_on(dates, cums, "20240610") == pytest.approx(2.0)
+    assert FreeStockDBClient._factor_on([], [], "20240610") is None
+
+
+def test_source_requests_factor_only_when_raw(monkeypatch):
+    """源适配器：adjust='' 时要求附带因子；adjust='qfq' 时不要（已折算）。"""
+    for adjust, expect in (("", True), ("qfq", False)):
+        src = FreeStockDBSource(adjust=adjust)
+        seen = {}
+
+        def fake(code, start, end, adjust="qfq", with_factor=False):
+            seen["adjust"] = adjust
+            seen["with_factor"] = with_factor
+            return pd.DataFrame()
+
+        monkeypatch.setattr(src.client, "get_daily_frame", fake)
+        src.get_daily("600519", "2024-01-01", "2024-06-30")
+
+        assert seen["adjust"] == adjust
+        assert seen["with_factor"] is expect
+
+
+# ============================================================================
 # 标准化
 # ============================================================================
 

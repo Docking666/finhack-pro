@@ -915,7 +915,7 @@ async def test_strategy(request: StrategyTestRequest):
                 source=cfg.data.source,
                 tushare_token=cfg.data.tushare_token,
                 cache_dir=cfg.data.cache_dir,
-                sources=cfg.data.sources or None,
+                sources=cfg.data.resolved_sources(),
                 custom_source=cfg.data.custom_source,
             )
             df = fetcher.get_daily(symbol=symbol, start_date=start_date, end_date=end_date)
@@ -960,7 +960,7 @@ async def test_strategy(request: StrategyTestRequest):
                 data=data,
                 initial_capital=initial_capital,
                 commission_rate=0.0003,
-                stamp_tax_rate=0.001,
+                stamp_tax_rate=None,
                 slippage=0.001,
                 params=request.params if hasattr(request, "params") else None,
             )
@@ -975,10 +975,13 @@ async def test_strategy(request: StrategyTestRequest):
             })
 
         # 5. 组装响应（与旧结构兼容，数值转 Python 原生类型防 JSON 序列化失败）
+        # 单位约定：本字典里 total_return / max_drawdown / win_rate 一律是「百分数」，
+        # 因此三个字段都要 *100。旧代码漏了 max_drawdown，导致前端把 18% 的回撤
+        # 显示成 0.18%（缩小 100 倍），直接误导风控判断。
         metrics = {
             "total_return": float(round(result.total_return * 100, 2)) if result.total_return else 0.0,
             "sharpe_ratio": float(round(result.sharpe_ratio, 2)) if result.sharpe_ratio else 0.0,
-            "max_drawdown": float(round(result.max_drawdown, 2)) if result.max_drawdown else 0.0,
+            "max_drawdown": float(round(result.max_drawdown * 100, 2)) if result.max_drawdown else 0.0,
             "win_rate": float(round(result.win_rate * 100, 2)) if result.win_rate else 0.0,
             "total_trades": int(result.total_trades or 0),
             "final_equity": float(round(result.final_capital, 2)) if result.final_capital else 0.0,
@@ -1153,7 +1156,7 @@ async def enable_strategy(request: Request, strategy_id: str, body: Optional[Dic
         source=cfg.data.source,
         tushare_token=cfg.data.tushare_token,
         cache_dir=cfg.data.cache_dir,
-        sources=cfg.data.sources or None,
+        sources=cfg.data.resolved_sources(),
         custom_source=cfg.data.custom_source,
     )
     data = fetcher.get_daily(symbol=symbol, start_date=start_date, end_date=end_date)

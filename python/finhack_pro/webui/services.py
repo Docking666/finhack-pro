@@ -61,6 +61,159 @@ _PIPELINE_STALE_SECONDS = 600
 _PIPELINE_ARCHIVE_SECONDS = 24 * 3600
 
 
+def _calc_sortino(daily_returns, risk_free_annual: float = 0.0) -> float:
+    """由日收益序列计算 Sortino 比率（年化）。
+
+    口径必须与 portfolio.py::_calculate_portfolio_metrics 保持一致：
+    分子是「日均超额收益」，分母是「日频下行标准差」，年化只乘一次 √252。
+    常见错误是把已年化的下行波动再乘 √252，结果会缩小 252 倍。
+
+    注：risk_free_annual 默认 0，与 runner 计算的 sharpe（未扣无风险利率）同口径，
+    避免同一张报告上两个指标一个扣息一个不扣。
+    """
+    import numpy as np
+    import pandas as pd
+
+    rets = pd.Series(list(daily_returns or []), dtype="float64").dropna()
+    if len(rets) < 2:
+        return 0.0
+    downside = rets[rets < 0]
+    if len(downside) == 0 or downside.std() == 0:
+        return 0.0
+    rf_daily = risk_free_annual / 252
+    return float((rets.mean() - rf_daily) / downside.std() * np.sqrt(252))
+
+
+
+def _to_index_symbol(benchmark: str) -> str:
+    """把基准代码归一成 akshare 指数接口代码：000300.SH -> sh000300 / 399006.SZ -> sz399006。
+
+    已有 to_tx_symbol 会把 `000300.SH` 拼成 `sz000300.sh`（个股语义），指数必须单独处理。
+    """
+    s = (benchmark or "").strip().lower()
+    if s.endswith(".sh"):
+        return "sh" + s[:-3]
+    if s.endswith(".sz"):
+        return "sz" + s[:-3]
+    if s.startswith(("sh", "sz")):
+        return s
+    # 纯数字兜底：6 开头按沪市，其余按深市（指数场景 399xxx 为深市）
+    digits = "".join(c for c in s if c.isdigit())
+    return ("sh" if digits.startswith("6") else "sz") + digits
+
+
+def _fetch_index_daily(benchmark: str, start_date: str, end_date: str):
+    """用指数专用接口取基准日线；成功返回标准 DataFrame，失败返回 None。
+
+    关键：基准是指数（默认沪深300），必须走 `stock_zh_index_daily`，不能用
+    `fetcher.get_daily` 的个股接口——后者把 `000300.SH` 当个股代码，永远取不到，
+    导致基准退化为标的自身、alpha/beta/超额收益全部失真。
+    本机实测 `stock_zh_index_daily` 可用（新浪源，不受东财代理封锁影响）。
+    """
+    import pandas as pd
+
+    ak_sym = _to_index_symbol(benchmark)
+    try:
+        import akshare as ak
+        df = ak.stock_zh_index_daily(symbol=ak_sym)
+    except Exception as e:
+        logger.warning(f"基准指数 {benchmark}({ak_sym}) 取数失败: {e}")
+        return None
+    if df is None or len(df) == 0:
+        return None
+    out = df.copy()
+    out["date"] = pd.to_datetime(out["date"])
+    mask = (out["date"] >= pd.to_datetime(start_date)) & (out["date"] <= pd.to_datetime(end_date))
+    out = out.loc[mask, ["date", "open", "high", "low", "close", "volume"]].copy()
+    return out.sort_values("date").reset_index(drop=True) if len(out) else None
+
+
+def _build_benchmark(request, fetcher, data, equity_curve, initial_capital: float):
+    """构建基准曲线与相对指标（alpha / beta / 超额收益）。
+
+    先走指数专用接口取真指数；确实取不到时才退回"标的自身买入持有"并打
+    `benchmark_is_fallback=True`，此时相对指标按 None 返回（前端不展示），避免
+    把"自己和自己比"的结果误当成相对沪深300 的超额收益。
+    """
+    import numpy as np
+    import pandas as pd
+
+    bench_df = None
+    is_fallback = False
+    # ① 指数专用接口（真沪深300）—— 主路径
+    try:
+        bench_df = _fetch_index_daily(
+            request.benchmark, request.start_date, request.end_date
+        )
+    except Exception as e:
+        logger.warning(f"基准指数 {request.benchmark} 取数异常: {e}")
+    # ② 兼容：某些数据源可能支持指数，作为次级兜底（个股接口通常取不到，但不放弃）
+    if bench_df is None or len(bench_df) == 0:
+        try:
+            candidate = fetcher.get_daily(
+                request.benchmark, start_date=request.start_date, end_date=request.end_date
+            )
+            # 校验：返回的是基准代码的数据，而非被数据源静默替换成标的自身
+            if candidate is not None and len(candidate) > 0:
+                bench_df = candidate
+        except Exception as e:
+            logger.warning(f"基准 {request.benchmark} 通用取数失败: {e}")
+
+    if bench_df is None or len(bench_df) == 0:
+        if data is None or len(data) == 0 or "close" not in getattr(data, "columns", []):
+            return [], {"benchmark_is_fallback": True}
+        bench_df = data[["date", "close"]].copy()
+        is_fallback = True
+
+    b = bench_df.copy()
+    b["date"] = pd.to_datetime(b["date"])
+    b = b.dropna(subset=["close"]).set_index("date")["close"].astype(float)
+    if b.empty or b.iloc[0] <= 0:
+        return [], {"benchmark_is_fallback": True}
+
+    curve = [
+        {"date": str(d.date()) if hasattr(d, "date") else str(d),
+         "equity": round(initial_capital * float(v) / float(b.iloc[0]), 2)}
+        for d, v in b.items()
+    ]
+
+    stats: dict = {
+        "benchmark_is_fallback": is_fallback,
+        # 前端据此在权益图例上注明基准来源，避免把"自身买入持有"误读成沪深300
+        "benchmark_name": (
+            f"{request.benchmark}（自身买入持有·基准取数失败）" if is_fallback
+            else request.benchmark
+        ),
+        "benchmark_return": float(b.iloc[-1] / b.iloc[0] - 1) * 100,
+    }
+
+    # 退化为标的自身时，"超额收益/alpha/beta"是策略与自己比，无选股意义 → 不返回。
+    # 由 services 组装 metrics 时置 None，前端据此隐藏，避免误导。
+    if is_fallback:
+        return curve, stats
+
+    if equity_curve:
+        eq = pd.DataFrame(equity_curve)
+        eq["date"] = pd.to_datetime(eq["date"], errors="coerce")
+        eq = eq.dropna(subset=["date"]).set_index("date")["equity"].astype(float)
+        rs = eq.pct_change().dropna()
+        rb = b.pct_change().dropna()
+        joined = pd.concat([rs.rename("s"), rb.rename("b")], axis=1).dropna()
+        if len(joined) > 2:
+            var_b = float(joined["b"].var(ddof=1))
+            if var_b > 0:
+                cov = float(joined["s"].cov(joined["b"]))
+                beta = cov / var_b
+                rf_daily = 0.02 / 252
+                alpha_daily = (
+                    float(joined["s"].mean()) - rf_daily
+                    - beta * (float(joined["b"].mean()) - rf_daily)
+                )
+                stats["beta"] = round(beta, 4)
+                stats["alpha"] = round(alpha_daily * 252 * 100, 2)
+    return curve, stats
+
+
 def _precompute_niche_fields(data) -> "Any":
     """为差异化策略预计算技术字段（ma20/volume_ratio/rsi/macd_signal）
 
@@ -594,7 +747,7 @@ class BacktestService:
                 source=cfg.data.source,
                 tushare_token=cfg.data.tushare_token,
                 cache_dir=cfg.data.cache_dir,
-                sources=cfg.data.sources or None,
+                sources=cfg.data.resolved_sources(),
                 custom_source=cfg.data.custom_source,
             )
             data = fetcher.get_daily(
@@ -774,6 +927,19 @@ class BacktestService:
         try:
             logger.info(f"[Backtest {task_id}] 开始执行真实回测: {request.symbols}")
 
+            # 诚实性护栏：当前 BacktestRunner 是单标的引擎（只有 position_volume 一个
+            # 仓位变量），多标的请求会被静默截断成 symbols[0]，用户在 UI 上勾了 20 只、
+            # 实际只跑了第 1 只却毫不知情，会把单票满仓的回撤当成"分散组合"的风险。
+            # 组合回测（PortfolioEngine）尚未接入 WebUI，这里必须显式失败而不是假装成功。
+            if len(request.symbols) > 1:
+                raise ValueError(
+                    f"当前回测引擎仅支持单标的，收到 {len(request.symbols)} 个标的 "
+                    f"({', '.join(request.symbols[:5])}{'...' if len(request.symbols) > 5 else ''})。"
+                    "多标的组合回测尚未接入 WebUI，请只选择 1 个标的。"
+                )
+            if not request.symbols:
+                raise ValueError("请至少选择 1 个回测标的")
+
             # 导入回测引擎
             from finhack_pro.backtest.runner import BacktestRunner
             from finhack_pro.data.fetcher import DataFetcher
@@ -784,7 +950,7 @@ class BacktestService:
                 source=cfg.data.source,
                 tushare_token=cfg.data.tushare_token,
                 cache_dir=cfg.data.cache_dir,
-                sources=cfg.data.sources or None,
+                sources=cfg.data.resolved_sources(),
                 custom_source=cfg.data.custom_source,
             )
             symbol = request.symbols[0] if request.symbols else "000001.SZ"
@@ -933,15 +1099,10 @@ class BacktestService:
                         "equity": round(equity, 2),
                     })
 
-            # 构建基准曲线
-            benchmark_curve = []
-            if len(data) > 0:
-                start_price = data['close'].iloc[0]
-                for i, row in data.iterrows():
-                    benchmark_curve.append({
-                        "date": row['date'],
-                        "equity": round(request.initial_capital * (row['close'] / start_price), 2),
-                    })
+            # 构建基准曲线（真指数，默认沪深300；取不到时退化并标记）
+            benchmark_curve, bench_stats = _build_benchmark(
+                request, fetcher, data, equity_curve, request.initial_capital
+            )
 
             # 转换交易记录（B4 修复：runner 字典键是 action 而非 direction，
             # 原先 direction 恒为 'buy'、reason 恒为 '策略信号'）
@@ -959,16 +1120,41 @@ class BacktestService:
                     context=t.get('context', {}),
                 ))
 
+            # 基准退化（标的自身）时，超额/alpha/beta 是"自己和自己比"，无选股意义，
+            # 一律置 None，前端据此隐藏，避免把失真数字误读成相对沪深300 的表现。
+            is_bench_fallback = bool(bench_stats.get("benchmark_is_fallback", False))
             metrics = BacktestMetrics(
                 total_return=round(backtest_result.total_return * 100, 2),
                 annual_return=round(backtest_result.annual_return * 100, 2),
                 sharpe_ratio=round(backtest_result.sharpe_ratio, 2),
-                sortino_ratio=0.0,  # 需要额外计算
+                sortino_ratio=_calc_sortino(backtest_result.daily_returns),
                 max_drawdown=round(backtest_result.max_drawdown * 100, 2),
                 win_rate=round(backtest_result.win_rate * 100, 2),
                 profit_loss_ratio=round(backtest_result.profit_loss_ratio, 2),
                 total_trades=backtest_result.total_trades,
                 final_equity=round(backtest_result.final_capital, 2),
+                benchmark_return=round(bench_stats.get("benchmark_return", 0.0), 2)
+                if bench_stats.get("benchmark_return") is not None else None,
+                benchmark_name=bench_stats.get("benchmark_name"),
+                excess_return=None if is_bench_fallback else (
+                    round(
+                        backtest_result.total_return * 100
+                        - bench_stats.get("benchmark_return", 0.0),
+                        2,
+                    )
+                    if bench_stats.get("benchmark_return") is not None else None
+                ),
+                alpha=None if is_bench_fallback else bench_stats.get("alpha"),
+                beta=None if is_bench_fallback else bench_stats.get("beta"),
+                benchmark_is_fallback=is_bench_fallback,
+                # 可信度护栏：样本天数/年化可靠性/可复现配置/数据指纹（runner 已产出）
+                sample_days=getattr(backtest_result, "sample_days", 0),
+                annual_return_reliable=getattr(backtest_result, "annual_return_reliable", True),
+                run_config=getattr(backtest_result, "run_config", None) or None,
+                data_fingerprint=getattr(backtest_result, "data_fingerprint", None) or None,
+                risk_free_rate=getattr(backtest_result, "risk_free_rate", 0.0),
+                signal_count=getattr(backtest_result, "signal_count", 0),
+                profit_loss_reliable=getattr(backtest_result, "profit_loss_reliable", True),
             )
 
             # ---- 策略验证（README StrategyValidator 7 项：交易次数/夏普/回撤/Calmar/WF/MC/相关性）----

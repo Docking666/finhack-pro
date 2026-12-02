@@ -50,10 +50,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--symbols", default="", help="逗号分隔的标的列表；缺省用引擎全部标的")
     parser.add_argument("--start", default="2020-01-01", help="开始日期")
     parser.add_argument("--end", default="", help="结束日期（默认今天）")
-    parser.add_argument("--warehouse-dir", default="data/warehouse", help="仓库根目录")
+    parser.add_argument("--warehouse-dir", default="", help="仓库根目录（默认取配置 data.warehouse_dir）")
     parser.add_argument("--workers", type=int, default=2, help="并发数（本地引擎 2 足够）")
     parser.add_argument("--limit", type=int, default=0, help=">0 时只导入前 N 个（冒烟）")
-    parser.add_argument("--adjust", default="qfq", choices=["qfq", ""], help="复权方式")
+    parser.add_argument(
+        "--adjust",
+        default="",
+        choices=["qfq", ""],
+        help="复权方式：默认空=存原始价+adj_factor（推荐，读取时折算）；"
+        "qfq=落盘前直接前复权（不建议，会在增量追加接缝处造出人为跳空）",
+    )
     parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     return parser.parse_args()
 
@@ -93,7 +99,13 @@ def main() -> int:
         symbols = client.list_symbols()
         logger.info("未指定标的，使用引擎全部 {} 个", len(symbols))
 
-    warehouse = MarketWarehouse(args.warehouse_dir)
+    from finhack_pro.config import get_config, require_data_root
+
+    # 数据落盘前强制校验根目录：未配置时直接报错，不回退 cwd 相对路径写进系统盘
+    require_data_root()
+    warehouse_dir = args.warehouse_dir or get_config().data.warehouse_dir
+    logger.info("量化仓库目录: {}", warehouse_dir)
+    warehouse = MarketWarehouse(warehouse_dir)
     source = FreeStockDBSource(
         adjust=args.adjust,
         free_stockdb_host=args.host,
@@ -112,9 +124,10 @@ def main() -> int:
         for sym, reasons in list(report.rejected.items())[:20]:
             logger.error("  拒收 {}: {}", sym, "；".join(reasons))
         logger.error(
-            "失败/拒收清单已落盘：data/warehouse/_failures_daily.json。"
+            "失败/拒收清单已落盘：{}/_failures_daily.json。"
             "若大量『疑似 mock 数据』，说明本地引擎数据曾被风控污染，"
-            "请重新运行上游数据更新工具后重试。"
+            "请重新运行上游数据更新工具后重试。",
+            warehouse_dir,
         )
         return 1
     return 0

@@ -65,13 +65,20 @@ def create_engine(
     if mode == BacktestMode.VECTORIZED or mode == "vectorized":
         engine_config = VectorizedEngineConfig(
             commission_rate=config.get("commission_rate", 0.0003),
-            stamp_tax_rate=config.get("stamp_tax_rate", 0.001),
+            stamp_tax_rate=config.get("stamp_tax_rate"),
             slippage=config.get("slippage", 0.001),
             initial_capital=config.get("initial_capital", 1_000_000.0),
             time_column=config.get("time_column", "date"),
             strict_mode=config.get("strict_mode", True),
             enable_time_slice=config.get("enable_time_slice", True),
             enable_data_barrier=config.get("enable_data_barrier", False),
+            # 撮合精度开关：漏传会让 config 里的设置永远不生效（静默退回默认值），
+            # 是"开了涨跌停约束却仍然在涨停板上买入"的根因。
+            enable_limit_up_down=config.get("enable_limit_up_down", True),
+            enable_t1=config.get("enable_t1", True),
+            enable_suspension=config.get("enable_suspension", True),
+            enable_price_tick=config.get("enable_price_tick", True),
+            slippage_model=config.get("slippage_model", "fixed"),
         )
         logger.info(f"[EngineFactory] 创建向量化引擎: strict={engine_config.strict_mode}")
         return VectorizedEngine(engine_config)
@@ -88,7 +95,7 @@ def create_engine(
         
         engine_config = AsyncEngineConfig(
             commission_rate=config.get("commission_rate", 0.0003),
-            stamp_tax_rate=config.get("stamp_tax_rate", 0.001),
+            stamp_tax_rate=config.get("stamp_tax_rate"),
             slippage=config.get("slippage", 0.001),
             initial_capital=config.get("initial_capital", 1_000_000.0),
             time_column=config.get("time_column", "date"),
@@ -96,6 +103,11 @@ def create_engine(
             batch_size=config.get("batch_size", 1),
             save_snapshots=config.get("save_snapshots", True),
             snapshot_interval=config.get("snapshot_interval", 1),
+            enable_limit_up_down=config.get("enable_limit_up_down", True),
+            enable_t1=config.get("enable_t1", True),
+            enable_suspension=config.get("enable_suspension", True),
+            enable_price_tick=config.get("enable_price_tick", True),
+            slippage_model=config.get("slippage_model", "fixed"),
         )
         logger.info(
             f"[EngineFactory] 创建异步事件引擎: "

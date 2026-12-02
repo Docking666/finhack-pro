@@ -420,18 +420,47 @@ class FreeStockDBClient:
     # 标准化（供 BaseDataSource 契约）
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _factor_on(dates: List[str], cums: List[float], yyyymmdd: str) -> Optional[float]:
+        """某交易日的累计复权因子（取 <= 该日的最近一次除权，无则 1.0）。
+
+        与 apply_qfq 用同一套 bisect 语义，保证"读时折算"与"写时折算"口径一致。
+        """
+        import bisect
+
+        if not dates or not cums or not yyyymmdd:
+            return None
+        idx = bisect.bisect_right(dates, yyyymmdd) - 1
+        return float(cums[idx]) if idx >= 0 else 1.0
+
     def get_daily_frame(
-        self, code: str, start: str, end: str, adjust: str = "qfq"
+        self,
+        code: str,
+        start: str,
+        end: str,
+        adjust: str = "qfq",
+        with_factor: bool = False,
     ) -> pd.DataFrame:
-        """取日K并标准化为仓库列布局。adjust: qfq / ""（原始）。"""
+        """取日K并标准化为仓库列布局。
+
+        Args:
+            adjust: ``"qfq"`` 前复权 / ``""`` 原始价
+            with_factor: 附带 ``adj_factor`` 列（累计复权因子）。
+                仓库应存「原始价 + 因子」，由读取时折算，避免前复权基准
+                随分红漂移、在追加接缝处造出人为跳空。
+        """
         records = self.get_daily_raw(code, start, end)
         if not records:
             return pd.DataFrame()
 
         self.check_decoy(records)
 
-        if adjust == "qfq":
+        dates: List[str] = []
+        cums: List[float] = []
+        if adjust == "qfq" or with_factor:
             dates, cums = self.get_adjust_factors(code)
+
+        if adjust == "qfq":
             records = self.apply_qfq(records, dates, cums, code)
 
         rows: List[Dict[str, Any]] = []
@@ -447,6 +476,8 @@ class FreeStockDBClient:
             for key in _DAILY_KEEP:
                 if key in r:
                     row[key] = r[key]
+            if with_factor:
+                row["adj_factor"] = self._factor_on(dates, cums, str(r["date"])[:8])
             rows.append(row)
 
         df = pd.DataFrame(rows).sort_values("date").reset_index(drop=True)
@@ -480,7 +511,11 @@ class FreeStockDBSource(BaseDataSource):
         )
 
     def get_daily(self, symbol: str, start_date: str, end_date: str) -> pd.DataFrame:
-        df = self.client.get_daily_frame(symbol, start_date, end_date, adjust=self.adjust)
+        # adjust="" 表示"要原始价"——此时同时附带 adj_factor，供仓库在读取时
+        # 自行折算。仓库若直接落前复权价，会在增量追加的接缝处留下除权跳空。
+        df = self.client.get_daily_frame(
+            symbol, start_date, end_date, adjust=self.adjust, with_factor=(self.adjust == "")
+        )
         return df if df is not None else pd.DataFrame()
 
     def get_minute(

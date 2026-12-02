@@ -47,7 +47,8 @@ logger = get_logger(__name__)
 class VectorizedEngineConfig:
     """向量化引擎配置"""
     commission_rate: float = 0.0003     # 佣金万三
-    stamp_tax_rate: float = 0.001       # 印花税千一（仅卖出）
+    #: None = 按成交日查表（2023-08-28 起卖出单边 0.05%）；显式值则固定
+    stamp_tax_rate: Optional[float] = None       # 印花税（仅卖出），None=按日查表
     slippage: float = 0.001             # 滑点
     initial_capital: float = 1_000_000.0
     time_column: str = "date"           # 时间列名
@@ -55,11 +56,12 @@ class VectorizedEngineConfig:
     enable_time_slice: bool = True      # 启用时间切片保护
     enable_data_barrier: bool = False   # 启用数据屏障（额外开销）
 
-    # 精度约束（A股交易规则，默认关闭保持向后兼容）
-    enable_limit_up_down: bool = False  # 涨跌停约束：涨停拒买/跌停拒卖
-    enable_t1: bool = False             # T+1 规则：当日买入次日才可卖
-    enable_suspension: bool = False     # 停牌处理：停牌 bar 跳过成交
-    enable_price_tick: bool = False     # 最小变动价位 0.01
+    # 精度约束（A股交易规则）。默认开启：这是制度，不是可选精度；
+    # 关闭会得到不可实盘的漂亮曲线，仅在做简化撮合对比时显式关闭。
+    enable_limit_up_down: bool = True   # 涨跌停约束：涨停拒买/跌停拒卖
+    enable_t1: bool = True              # T+1 规则：当日买入次日才可卖
+    enable_suspension: bool = True      # 停牌处理：停牌 bar 跳过成交
+    enable_price_tick: bool = True      # 最小变动价位 0.01
     slippage_model: str = "fixed"       # 滑点模型: fixed / volume_proportional / impact_cost
 
 
@@ -75,6 +77,14 @@ class VectorizedEngine:
     
     def __init__(self, config: Optional[VectorizedEngineConfig] = None):
         self.config = config or VectorizedEngineConfig()
+        from finhack_pro.backtest.costs import CostModel
+
+        # 成本口径唯一来源：佣金含 5 元下限、印花税按成交日查表、过户费双向
+        self._cost = CostModel.from_rates(
+            commission_rate=self.config.commission_rate,
+            stamp_tax_rate=self.config.stamp_tax_rate,
+            slippage=self.config.slippage,
+        )
         # 撮合精度约束闸门
         from finhack_pro.backtest.execution import ExecutionConfig, ExecutionGate
         self._gate = ExecutionGate(ExecutionConfig(
@@ -219,6 +229,11 @@ class VectorizedEngine:
                     signals = []
                 else:
                     logger.error(f"[VectorizedEngine] 策略异常: {e}")
+                    if self.config.strict_mode:
+                        # 严格模式不得静默吞掉策略异常：吞掉等于该 bar 的信号凭空
+                        # 消失，回测会以"零成交"跑完并正常返回，看起来是绿的就通过
+                        # （tests/test_backtest.py 曾因此带着非法 Signal 参数长期假绿）。
+                        raise
                     signals = []
             
             # 处理信号
@@ -329,7 +344,8 @@ class VectorizedEngine:
             volume = fill.fill_volume
             price = fill.fill_price
             cost = volume * price
-            commission = cost * self.config.commission_rate
+            fees = self._cost.buy(cost)
+            commission = fees.total
             portfolio.cash -= (cost + commission)
             new_volume = position_volume + volume
             position_cost = (position_cost * position_volume + cost) / new_volume
@@ -375,11 +391,12 @@ class VectorizedEngine:
                 price = fill.fill_price
                 volume = fill.fill_volume
                 revenue = volume * price
-                commission = revenue * self.config.commission_rate
-                stamp_tax = revenue * self.config.stamp_tax_rate
-                pnl = revenue - volume * position_cost - commission - stamp_tax
+                fees = self._cost.sell(revenue, bar.datetime)
+                commission = fees.commission
+                stamp_tax = fees.stamp_tax
+                pnl = revenue - volume * position_cost - fees.total
 
-                portfolio.cash += (revenue - commission - stamp_tax)
+                portfolio.cash += (revenue - fees.total)
 
                 trade = {
                     "datetime": bar.datetime.isoformat(),

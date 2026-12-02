@@ -58,7 +58,8 @@ logger = get_logger(__name__)
 class NumPyEngineConfig:
     """NumPy向量化引擎配置"""
     commission_rate: float = 0.0003
-    stamp_tax_rate: float = 0.001
+    #: None = 按成交日查表（2023-08-28 起卖出单边 0.05%）；显式值则固定
+    stamp_tax_rate: Optional[float] = None
     slippage: float = 0.001
     initial_capital: float = 1_000_000.0
     time_column: str = "date"
@@ -83,6 +84,13 @@ class NumPyVectorizedEngine:
     
     def __init__(self, config: Optional[NumPyEngineConfig] = None):
         self.config = config or NumPyEngineConfig()
+        from finhack_pro.backtest.costs import CostModel
+
+        self._cost = CostModel.from_rates(
+            commission_rate=self.config.commission_rate,
+            stamp_tax_rate=self.config.stamp_tax_rate,
+            slippage=self.config.slippage,
+        )
     
     def _precompute_arrays(self, data: pd.DataFrame) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """预提取DataFrame列为NumPy数组"""
@@ -272,7 +280,7 @@ class NumPyVectorizedEngine:
             vol = int(available / price / 100) * 100
             if vol > 0:
                 cost = vol * price
-                comm = cost * self.config.commission_rate
+                comm = self._cost.buy(cost).total
                 portfolio.cash -= (cost + comm)
                 pos_vol += vol
                 pos_cost = (pos_cost * (pos_vol - vol) + cost) / pos_vol
@@ -282,10 +290,11 @@ class NumPyVectorizedEngine:
         elif signal.direction == SignalDirection.SELL and pos_vol > 0:
             price = close_price * (1 - self.config.slippage)
             revenue = pos_vol * price
-            comm = revenue * self.config.commission_rate
-            tax = revenue * self.config.stamp_tax_rate
-            pnl = revenue - pos_vol * pos_cost - comm - tax
-            portfolio.cash += (revenue - comm - tax)
+            fees = self._cost.sell(revenue)
+            comm = fees.commission
+            tax = fees.stamp_tax
+            pnl = revenue - pos_vol * pos_cost - fees.total
+            portfolio.cash += (revenue - fees.total)
             if symbol in portfolio.positions:
                 portfolio.positions[symbol] = {"volume": 0, "cost": 0.0, "pnl": pnl}
             return {"direction": "sell", "price": price, "volume": pos_vol,

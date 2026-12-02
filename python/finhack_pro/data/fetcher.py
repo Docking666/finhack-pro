@@ -49,6 +49,7 @@ class DataFetcher:
         warehouse_backend: str = "auto",
         free_stockdb_host: str = "127.0.0.1",
         free_stockdb_port: int = 7899,
+        stockdb_online_url: str = "",
     ) -> None:
         """初始化数据获取器
 
@@ -82,6 +83,21 @@ class DataFetcher:
         # 可插拔数据源链（真实多源、依序回退；SDD：失败显式化，禁止 mock 兜底）
         from finhack_pro.data.sources import build_source_chain
 
+        # 未显式指定 sources 时，交给配置的 mode 决定（api / local）。
+        # 放在这里而不是逐个调用点：调用点有 5 处，漏一处就会退回 legacy 硬化链，
+        # 表现为"配置改了 mode 但实际没生效"，而且很难发现。
+        if sources is None:
+            try:
+                from finhack_pro.config import get_config
+
+                cfg = get_config()
+                sources = cfg.data.resolved_sources()
+                if not stockdb_online_url:
+                    stockdb_online_url = cfg.data.stockdb_online_url
+            except Exception as e:  # 配置不可用时退回 legacy，但要让日志可见
+                logger.warning(f"读取 data.mode 失败，回退到 legacy 源链: {e}")
+                sources = None
+
         self._sources = build_source_chain(
             source=source,
             tushare_token=tushare_token,
@@ -92,6 +108,7 @@ class DataFetcher:
             warehouse_backend=warehouse_backend,
             free_stockdb_host=free_stockdb_host,
             free_stockdb_port=free_stockdb_port,
+            stockdb_online_url=stockdb_online_url,
         )
 
         # 兼容属性（供既有调用方/测试使用）

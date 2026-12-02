@@ -143,35 +143,38 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
 
+      # PyInstaller 是 onefile：产物是单个 python/dist/finhack-backend(.exe)。
+      # electron-builder 的 beforePack 校验 + extraResources.from 都要求放到 desktop/build/backend/，
+      # 与 desktop/scripts/verify-packaging.js 保持一致（旧版放 desktop/backend 会硬失败）。
       - name: Copy Rust bridge artifact (Windows)
         if: matrix.platform == 'win'
         run: |
-          if not exist "desktop\backend" mkdir "desktop\backend"
-          copy "target\release\finhack-bridge.exe" "desktop\backend\finhack-bridge.exe"
+          if not exist "desktop\build\backend" mkdir "desktop\build\backend"
+          copy "target\release\finhack-bridge.exe" "desktop\build\backend\finhack-bridge.exe"
         shell: cmd
 
       - name: Copy Rust bridge artifact (macOS)
         if: matrix.platform == 'mac'
         run: |
-          mkdir -p desktop/backend
-          cp target/release/finhack-bridge desktop/backend/finhack-bridge
+          mkdir -p desktop/build/backend
+          cp target/release/finhack-bridge desktop/build/backend/finhack-bridge
 
       - name: Copy backend artifacts (Windows)
         if: matrix.platform == 'win'
         run: |
-          if not exist "desktop\backend" mkdir "desktop\backend"
-          copy "python\dist\finhack-backend.exe" "desktop\backend\finhack-backend.exe"
+          if not exist "desktop\build\backend" mkdir "desktop\build\backend"
+          copy "python\dist\finhack-backend.exe" "desktop\build\backend\finhack-backend.exe"
         shell: cmd
 
       - name: Copy backend artifacts (macOS)
         if: matrix.platform == 'mac'
         run: |
-          mkdir -p desktop/backend
-          cp python/dist/finhack-backend desktop/backend/finhack-backend
+          mkdir -p desktop/build/backend
+          cp python/dist/finhack-backend desktop/build/backend/finhack-backend
 
       - name: List backend files
         run: |
-          if [ -d "desktop/backend" ]; then ls -la desktop/backend/; else echo "Backend directory not found"; fi
+          if [ -d "desktop/build/backend" ]; then ls -la desktop/build/backend/; else echo "Backend directory not found"; fi
         shell: bash
 
       - name: Build Electron app (${{ matrix.platform }})
