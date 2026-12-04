@@ -1,0 +1,192 @@
+{
+  "spec": {
+    "components": [
+      "amount-",
+      "max_ret_20-",
+      "rev_20+"
+    ]
+  },
+  "panel_symbols": 4422,
+  "top_n": 50,
+  "slippage": 0.003,
+  "hold_buffer": 1.3,
+  "exclude_st": true,
+  "liquidity": true,
+  "rebalance_days": 20,
+  "ic": {
+    "name": "defensive_combo",
+    "components": [
+      "amount-",
+      "max_ret_20-",
+      "rev_20+"
+    ],
+    "ic_mean": 0.1379,
+    "ic_std": 0.1685,
+    "icir": 0.818,
+    "t_stat": 6.28,
+    "positive_ratio": 0.814,
+    "periods": 59,
+    "avg_symbols": 4042.0,
+    "note": ""
+  },
+  "backtest": {
+    "initial": 1000000.0,
+    "final": 1251801.93,
+    "total_return": 0.2518,
+    "annual_return": 0.0478,
+    "volatility": 0.2082,
+    "sharpe": 0.329,
+    "max_drawdown": -0.3295,
+    "trades": 2979,
+    "turnover_annual": 5.59,
+    "total_cost": 87281.83,
+    "cost_ratio_of_initial": 0.0873,
+    "avg_trade_pr": 0.0029,
+    "max_trade_pr": 0.0999,
+    "open_positions": 48,
+    "universe_size": 4422,
+    "days": 1212,
+    "halt_days": 466,
+    "benchmark_return": -0.0523,
+    "excess_return": 0.3041,
+    "alpha_annual": 0.0629,
+    "beta": 0.692
+  },
+  "backtest_detail": {
+    "metrics": {
+      "initial": 1000000.0,
+      "final": 1251801.93,
+      "total_return": 0.2518,
+      "annual_return": 0.0478,
+      "volatility": 0.2082,
+      "sharpe": 0.329,
+      "max_drawdown": -0.3295,
+      "trades": 2979,
+      "turnover_annual": 5.59,
+      "total_cost": 87281.83,
+      "cost_ratio_of_initial": 0.0873,
+      "avg_trade_pr": 0.0029,
+      "max_trade_pr": 0.0999,
+      "open_positions": 48,
+      "universe_size": 4422,
+      "days": 1212,
+      "halt_days": 466,
+      "benchmark_return": -0.0523,
+      "excess_return": 0.3041,
+      "alpha_annual": 0.0629,
+      "beta": 0.692
+    },
+    "trade_count": 2979,
+    "rebalance_count": 60,
+    "rejection_count": 706,
+    "rejection_samples": [
+      {
+        "date": "2020-03-12",
+        "symbol": "603399",
+        "side": "sell",
+        "reason": "unfillable",
+        "shares_left": 2400
+      },
+      {
+        "date": "2020-07-24",
+        "symbol": "000759",
+        "side": "buy",
+        "reason": "limit_up_or_suspended",
+        "amount_left": 23477.69
+      },
+      {
+        "date": "2020-08-19",
+        "symbol": "000039",
+        "side": "sell",
+        "reason": "unfillable",
+        "shares_left": 4500
+      },
+      {
+        "date": "2020-09-09",
+        "symbol": "600538",
+        "side": "buy",
+        "reason": "limit_up_or_suspended",
+        "amount_left": 15545.9
+      },
+      {
+        "date": "2020-11-10",
+        "symbol": "000428",
+        "side": "buy",
+        "reason": "limit_up_or_suspended",
+        "amount_left": 22744.61
+      }
+    ],
+    "equity_head": {
+      "2020-01-02": 1000000.0,
+      "2020-01-03": 1000000.0,
+      "2020-01-06": 1000000.0
+    },
+    "equity_tail": {
+      "2024-12-27": 1286296.93,
+      "2024-12-30": 1274709.93,
+      "2024-12-31": 1251801.93
+    },
+    "rebalance_log": [
+      {
+        "date": "2024-08-15",
+        "target_count": 50,
+        "top3": [
+          "603665",
+          "301487",
+          "603291"
+        ],
+        "equity": 1002699.42,
+        "holdings": 54,
+        "queued_buys": 777
+      },
+      {
+        "date": "2024-09-12",
+        "target_count": 50,
+        "top3": [
+          "301151",
+          "000906",
+          "603693"
+        ],
+        "equity": 976782.52,
+        "holdings": 52,
+        "queued_buys": 799
+      },
+      {
+        "date": "2024-10-21",
+        "target_count": 50,
+        "top3": [
+          "002425",
+          "002168",
+          "600165"
+        ],
+        "equity": 1234519.82,
+        "holdings": 53,
+        "queued_buys": 555
+      },
+      {
+        "date": "2024-11-18",
+        "target_count": 50,
+        "top3": [
+          "300865",
+          "002488",
+          "301197"
+        ],
+        "equity": 1295522.12,
+        "holdings": 56,
+        "queued_buys": 554
+      },
+      {
+        "date": "2024-12-16",
+        "target_count": 50,
+        "top3": [
+          "002387",
+          "600416",
+          "300374"
+        ],
+        "equity": 1367063.15,
+        "holdings": 56,
+        "queued_buys": 564
+      }
+    ]
+  }
+}

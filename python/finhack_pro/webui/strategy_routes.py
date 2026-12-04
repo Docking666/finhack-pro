@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
@@ -42,6 +43,9 @@ class FactorGenerateRequest(BaseModel):
     description: str = Field(..., description="因子描述(自然语言)", min_length=5)
     data_type: str = Field("daily", description="数据类型: daily=日线, minute=分钟线")
     category: str = Field("technical", description="因子类别: technical=技术, fundamental=基本面, sentiment=情绪, custom=自定义")
+    evaluate: bool = Field(True, description="生成后是否同步计算 IC/IR（首次需取面板，约20-45秒）")
+    eval_start: str = Field("20230101", description="检验区间起点 YYYYMMDD")
+    eval_end: str = Field("20241231", description="检验区间终点 YYYYMMDD")
 
 class StrategyValidateRequest(BaseModel):
     """策略验证请求"""
@@ -504,8 +508,11 @@ FACTOR_SYSTEM_PROMPT = """你是一位资深的量化因子研发专家。用户
 1. 因子函数接收 bars 参数(K线列表)和可能的额外参数
 2. 每个bar有 open/high/low/close/volume/amount 属性
 3. 函数返回一个数值(float)
-4. 需要处理数据不足的情况(返回0或None)
+4. 数据不足时**必须返回 None**，绝对不要返回 0 —— 0 是合法的因子值（如均线偏离度），
+   返回 0 会被有效性检验当作真实信号，产生虚假的 IC。返回 None 才会被正确排除。
 5. 代码要有清晰的注释
+6. 函数名要清晰（如 compute_my_factor），不要依赖任何外部状态
+7. 只用 bars 列表和 math/numpy/pandas 等纯计算库，不要文件/网络/系统操作
 
 ## 输出格式
 
@@ -817,6 +824,35 @@ async def generate_factor(request: FactorGenerateRequest):
         code = result.get("code", "")
         valid, msg = _validate_factor_code(code)
         result["validation"] = {"valid": valid, "message": msg}
+
+        # 生成即检验：代码有效时同步计算 IC/IR（在线 MCP 面板，带内存缓存）
+        if valid and request.evaluate:
+            from finhack_pro.screening.generated_factor_eval import evaluate_factor_code
+            from finhack_pro.webui.online_panel import panel_provider
+
+            def _run_evaluation():
+                panel, warnings = panel_provider.get_panel(
+                    start=request.eval_start, end=request.eval_end
+                )
+                report = evaluate_factor_code(
+                    code, panel, horizon=5, step=5, min_symbols=30
+                )
+                report["warnings"] = warnings
+                return report
+
+            try:
+                report = await asyncio.to_thread(_run_evaluation)
+                result["evaluation"] = report
+            except Exception as eval_err:
+                # 检验失败不影响因子代码本身（代码已经生成成功）
+                logger.warning(f"因子 IC/IR 检验失败: {eval_err}")
+                result["evaluation"] = {
+                    "verdict": "error",
+                    "reason": f"检验过程出错: {type(eval_err).__name__}: {eval_err}",
+                }
+        elif valid:
+            result["evaluation"] = {"verdict": "skipped", "reason": "用户未要求同步检验"}
+
         return APIResponse(message="因子生成成功", data=result)
     except ValueError as e:
         return APIResponse(
@@ -839,9 +875,46 @@ async def validate_strategy(request: StrategyValidateRequest):
 
 @router.post("/factors/validate", response_model=APIResponse)
 async def validate_factor(request: FactorValidateRequest):
-    """验证因子代码"""
+    """验证因子代码（语法 + 安全扫描）"""
     valid, msg = _validate_factor_code(request.code)
     return APIResponse(data={"valid": valid, "message": msg})
+
+
+class FactorEvaluateRequest(BaseModel):
+    """因子 IC/IR 检验请求"""
+    code: str = Field(..., description="因子 Python 代码")
+    start: str = Field("20230101", description="检验区间起点 YYYYMMDD")
+    end: str = Field("20241231", description="检验区间终点 YYYYMMDD")
+    horizon: int = Field(5, description="预测窗口（交易日）", ge=1, le=60)
+    step: int = Field(5, description="采样间隔（交易日）", ge=1, le=60)
+
+
+@router.post("/factors/evaluate", response_model=APIResponse)
+async def evaluate_factor(request: FactorEvaluateRequest):
+    """对已有因子代码做 IC/ICIR/分层单调性检验（在线 MCP 面板，带缓存）。
+
+    这是独立检验入口：可对生成后的因子、可视化编辑器代码、手工粘贴的代码复检。
+    语法/安全扫描不过时不执行代码。
+    """
+    from finhack_pro.screening.generated_factor_eval import evaluate_factor_code
+    from finhack_pro.webui.online_panel import panel_provider
+
+    def _run():
+        panel, warnings = panel_provider.get_panel(start=request.start, end=request.end)
+        report = evaluate_factor_code(
+            request.code, panel, horizon=request.horizon, step=request.step, min_symbols=30
+        )
+        report["warnings"] = warnings
+        return report
+
+    try:
+        report = await asyncio.to_thread(_run)
+        return APIResponse(
+            message="因子检验完成" if report.get("compiled") else "因子代码未通过检验前置检查",
+            data=report,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"因子检验失败: {type(e).__name__}: {e}")
 
 
 @router.post("/visual-factor/create", response_model=APIResponse)

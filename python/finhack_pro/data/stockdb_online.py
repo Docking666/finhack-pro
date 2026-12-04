@@ -30,6 +30,7 @@ import httpx
 import pandas as pd
 
 from finhack_pro.data.sources import BaseDataSource
+from finhack_pro.utils.dates import coerce_datetime
 from finhack_pro.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -126,7 +127,8 @@ def _normalize_daily(df: pd.DataFrame, symbol: str) -> pd.DataFrame:
             f"{symbol} 返回缺少 {missing}，实际列: {list(df.columns)[:8]}"
         )
 
-    out["date"] = pd.to_datetime(out["date"], errors="coerce")
+    # 整数 20240102 直接给 pd.to_datetime 会被当成 epoch 纳秒 → 全错到 1970 年
+    out["date"] = coerce_datetime(out["date"])
     out = out.dropna(subset=["date"])
     for col in ("open", "high", "low", "close", "volume", "amount", "pre_close"):
         if col in out.columns:

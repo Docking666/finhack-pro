@@ -1,0 +1,2223 @@
+{
+  "schema_version": "1.0",
+  "source": "akshare",
+  "panel_symbols": 96,
+  "start": "20200101",
+  "end": "20241231",
+  "horizon": 20,
+  "step": 20,
+  "passed": 2,
+  "total": 25,
+  "correlation": {
+    "above_ma20_days": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "accel_smooth": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "amount": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": 1.0,
+      "amp_20": NaN,
+      "close": 0.369,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": 0.719
+    },
+    "amp_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "close": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": 0.369,
+      "amp_20": NaN,
+      "close": 1.0,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": -0.292
+    },
+    "close_to_high": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "dist_to_ma20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "drawdown_60": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "illiquidity": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "intraday_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "low_vol_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "ma20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "ma60": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "max_ret_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "overnight_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "range_pos_120": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "ret_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "ret_5": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "ret_60": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "rev_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "rev_5": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "vol_expansion": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "vol_ratio_5_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "volatility_20": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": NaN,
+      "amp_20": NaN,
+      "close": NaN,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": NaN
+    },
+    "volume": {
+      "above_ma20_days": NaN,
+      "accel_smooth": NaN,
+      "amount": 0.719,
+      "amp_20": NaN,
+      "close": -0.292,
+      "close_to_high": NaN,
+      "dist_to_ma20": NaN,
+      "drawdown_60": NaN,
+      "illiquidity": NaN,
+      "intraday_20": NaN,
+      "low_vol_20": NaN,
+      "ma20": NaN,
+      "ma60": NaN,
+      "max_ret_20": NaN,
+      "overnight_20": NaN,
+      "range_pos_120": NaN,
+      "ret_20": NaN,
+      "ret_5": NaN,
+      "ret_60": NaN,
+      "rev_20": NaN,
+      "rev_5": NaN,
+      "vol_expansion": NaN,
+      "vol_ratio_5_20": NaN,
+      "volatility_20": NaN,
+      "volume": 1.0
+    }
+  },
+  "reports": [
+    {
+      "schema_version": "1.0",
+      "factor": "ret_60",
+      "verdict": "pass",
+      "direction": -1,
+      "failed_at": null,
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 57,
+            "ic_mean": -0.0927,
+            "icir": -0.437,
+            "t_stat": -3.3,
+            "positive_ratio": 0.333,
+            "avg_symbols": 86.0,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "passed",
+          "metrics": {
+            "monotonicity": -1.0,
+            "rank_autocorr": 0.549,
+            "group_returns": [
+              0.0222,
+              0.0151,
+              0.0147,
+              0.011,
+              -0.0008
+            ]
+          },
+          "reason": "分层单调且换手可控"
+        },
+        {
+          "id": "G3",
+          "title": "归因层",
+          "status": "passed",
+          "metrics": {
+            "verdict": "has_alpha",
+            "periods": 57,
+            "benchmark": "hs300",
+            "long_short": {
+              "name": "多空腿（高减低）",
+              "alpha_annual": 0.2613,
+              "alpha_t": 2.35,
+              "beta": -0.012,
+              "beta_t": -0.08,
+              "r2": 0.0,
+              "mean_return_annual": 0.2609,
+              "beta_contribution_annual": -0.0004,
+              "obs": 57
+            },
+            "long_leg": {
+              "name": "多头腿（最高分组）",
+              "alpha_annual": 0.2479,
+              "alpha_t": 2.74,
+              "beta": 0.875,
+              "beta_t": 5.55,
+              "r2": 0.355,
+              "mean_return_annual": 0.2764,
+              "beta_contribution_annual": 0.0285,
+              "obs": 57
+            }
+          },
+          "reason": "多空腿 α=+26.1%/年（t=2.3），β=-0.01"
+        }
+      ],
+      "caveats": [
+        "IC 为负：仅在样本外复核通过后才可反向使用，禁止样本内直接取反"
+      ],
+      "summary": "方向为负，须样本外复核后才可反向使用"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "volume",
+      "verdict": "pass",
+      "direction": -1,
+      "failed_at": null,
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 60,
+            "ic_mean": -0.0776,
+            "icir": -0.429,
+            "t_stat": -3.33,
+            "positive_ratio": 0.283,
+            "avg_symbols": 86.5,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "passed",
+          "metrics": {
+            "monotonicity": -0.9,
+            "rank_autocorr": 0.794,
+            "group_returns": [
+              0.0153,
+              0.0172,
+              0.0134,
+              0.008,
+              0.0025
+            ],
+            "max_corr": 0.719,
+            "most_correlated_with": "amount"
+          },
+          "reason": "分层单调且换手可控"
+        },
+        {
+          "id": "G3",
+          "title": "归因层",
+          "status": "passed",
+          "metrics": {
+            "verdict": "long_only_alpha",
+            "periods": 60,
+            "benchmark": "hs300",
+            "long_short": {
+              "name": "多空腿（高减低）",
+              "alpha_annual": 0.1498,
+              "alpha_t": 1.6,
+              "beta": -0.179,
+              "beta_t": -2.28,
+              "r2": 0.036,
+              "mean_return_annual": 0.1481,
+              "beta_contribution_annual": -0.0017,
+              "obs": 60
+            },
+            "long_leg": {
+              "name": "多头腿（最高分组）",
+              "alpha_annual": 0.1789,
+              "alpha_t": 2.15,
+              "beta": 0.718,
+              "beta_t": 5.55,
+              "r2": 0.296,
+              "mean_return_annual": 0.1857,
+              "beta_contribution_annual": 0.0068,
+              "obs": 60
+            }
+          },
+          "reason": "仅多头腿有 α（+17.9%/年，t=2.1），空头腿无区分力（多空 t=1.60）：只可用于只多选股，不可用于多空对冲"
+        }
+      ],
+      "caveats": [
+        "仅多头腿有 α：只可用于只多选股，不可用于多空对冲，且需样本外复核",
+        "IC 为负：仅在样本外复核通过后才可反向使用，禁止样本内直接取反"
+      ],
+      "summary": "方向为负，须样本外复核后才可反向使用"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "amount",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G3",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 60,
+            "ic_mean": -0.1356,
+            "icir": -0.613,
+            "t_stat": -4.75,
+            "positive_ratio": 0.25,
+            "avg_symbols": 86.5,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "passed",
+          "metrics": {
+            "monotonicity": -0.9,
+            "rank_autocorr": 0.774,
+            "group_returns": [
+              0.0225,
+              0.015,
+              0.0174,
+              0.0035,
+              -0.0023
+            ],
+            "max_corr": 0.719,
+            "most_correlated_with": "volume"
+          },
+          "reason": "分层单调且换手可控"
+        },
+        {
+          "id": "G3",
+          "title": "归因层",
+          "status": "failed",
+          "metrics": {
+            "verdict": "exposure_skewed",
+            "periods": 60,
+            "benchmark": "hs300",
+            "long_short": {
+              "name": "多空腿（高减低）",
+              "alpha_annual": 0.2999,
+              "alpha_t": 3.43,
+              "beta": -0.477,
+              "beta_t": -5.01,
+              "r2": 0.198,
+              "mean_return_annual": 0.2954,
+              "beta_contribution_annual": -0.0045,
+              "obs": 60
+            },
+            "long_leg": {
+              "name": "多头腿（最高分组）",
+              "alpha_annual": 0.2874,
+              "alpha_t": 3.4,
+              "beta": 0.581,
+              "beta_t": 4.66,
+              "r2": 0.219,
+              "mean_return_annual": 0.2929,
+              "beta_contribution_annual": 0.0055,
+              "obs": 60
+            }
+          },
+          "reason": "多空腿 β=-0.48（t=-5.0），分组带系统性暴露而非纯选股"
+        }
+      ],
+      "caveats": [
+        "多空腿 β 显著偏离 0：分组本身带系统性暴露"
+      ],
+      "summary": "G3 归因层未通过：多空腿 β=-0.48（t=-5.0），分组带系统性暴露而非纯选股"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "intraday_20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0975,
+            "icir": -0.509,
+            "t_stat": -3.91,
+            "positive_ratio": 0.305,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": -0.8,
+            "rank_autocorr": -0.0,
+            "group_returns": [
+              0.0189,
+              0.02,
+              0.0129,
+              0.0034,
+              0.0051
+            ]
+          },
+          "reason": "因子秩自相关 -0.00 < 0.1，换手过高"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：因子秩自相关 -0.00 < 0.1，换手过高"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "dist_to_ma20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0922,
+            "icir": -0.481,
+            "t_stat": -3.7,
+            "positive_ratio": 0.356,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": -1.0,
+            "rank_autocorr": -0.065,
+            "group_returns": [
+              0.0242,
+              0.0142,
+              0.0129,
+              0.0069,
+              0.0019
+            ]
+          },
+          "reason": "因子秩自相关 -0.06 < 0.1，换手过高"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：因子秩自相关 -0.06 < 0.1，换手过高"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "close",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G3",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 60,
+            "ic_mean": -0.0964,
+            "icir": -0.459,
+            "t_stat": -3.56,
+            "positive_ratio": 0.35,
+            "avg_symbols": 86.5,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "passed",
+          "metrics": {
+            "monotonicity": -0.8,
+            "rank_autocorr": 0.988,
+            "group_returns": [
+              0.0185,
+              0.019,
+              0.0099,
+              0.0105,
+              -0.0016
+            ],
+            "max_corr": 0.369,
+            "most_correlated_with": "amount"
+          },
+          "reason": "分层单调且换手可控"
+        },
+        {
+          "id": "G3",
+          "title": "归因层",
+          "status": "failed",
+          "metrics": {
+            "verdict": "exposure_skewed",
+            "periods": 60,
+            "benchmark": "hs300",
+            "long_short": {
+              "name": "多空腿（高减低）",
+              "alpha_annual": 0.2544,
+              "alpha_t": 2.61,
+              "beta": -0.38,
+              "beta_t": -3.9,
+              "r2": 0.111,
+              "mean_return_annual": 0.2509,
+              "beta_contribution_annual": -0.0036,
+              "obs": 60
+            },
+            "long_leg": {
+              "name": "多头腿（最高分组）",
+              "alpha_annual": 0.2388,
+              "alpha_t": 2.22,
+              "beta": 0.65,
+              "beta_t": 4.73,
+              "r2": 0.234,
+              "mean_return_annual": 0.2449,
+              "beta_contribution_annual": 0.0061,
+              "obs": 60
+            }
+          },
+          "reason": "多空腿 β=-0.38（t=-3.9），分组带系统性暴露而非纯选股"
+        }
+      ],
+      "caveats": [
+        "多空腿 β 显著偏离 0：分组本身带系统性暴露"
+      ],
+      "summary": "G3 归因层未通过：多空腿 β=-0.38（t=-3.9），分组带系统性暴露而非纯选股"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ma20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G3",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0912,
+            "icir": -0.432,
+            "t_stat": -3.32,
+            "positive_ratio": 0.39,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "passed",
+          "metrics": {
+            "monotonicity": -1.0,
+            "rank_autocorr": 0.992,
+            "group_returns": [
+              0.0198,
+              0.0161,
+              0.0139,
+              0.0129,
+              -0.0026
+            ]
+          },
+          "reason": "分层单调且换手可控"
+        },
+        {
+          "id": "G3",
+          "title": "归因层",
+          "status": "failed",
+          "metrics": {
+            "verdict": "exposure_skewed",
+            "periods": 59,
+            "benchmark": "hs300",
+            "long_short": {
+              "name": "多空腿（高减低）",
+              "alpha_annual": 0.3081,
+              "alpha_t": 3.29,
+              "beta": -0.391,
+              "beta_t": -3.69,
+              "r2": 0.126,
+              "mean_return_annual": 0.2993,
+              "beta_contribution_annual": -0.0088,
+              "obs": 59
+            },
+            "long_leg": {
+              "name": "多头腿（最高分组）",
+              "alpha_annual": 0.252,
+              "alpha_t": 2.28,
+              "beta": 0.659,
+              "beta_t": 4.43,
+              "r2": 0.231,
+              "mean_return_annual": 0.2669,
+              "beta_contribution_annual": 0.0149,
+              "obs": 59
+            }
+          },
+          "reason": "多空腿 β=-0.39（t=-3.7），分组带系统性暴露而非纯选股"
+        }
+      ],
+      "caveats": [
+        "多空腿 β 显著偏离 0：分组本身带系统性暴露"
+      ],
+      "summary": "G3 归因层未通过：多空腿 β=-0.39（t=-3.7），分组带系统性暴露而非纯选股"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ret_5",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0834,
+            "icir": -0.409,
+            "t_stat": -3.14,
+            "positive_ratio": 0.373,
+            "avg_symbols": 86.7,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": -0.9,
+            "rank_autocorr": -0.057,
+            "group_returns": [
+              0.0234,
+              0.0197,
+              0.0084,
+              0.004,
+              0.0057
+            ]
+          },
+          "reason": "因子秩自相关 -0.06 < 0.1，换手过高"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：因子秩自相关 -0.06 < 0.1，换手过高"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "rev_5",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": 0.0834,
+            "icir": 0.409,
+            "t_stat": 3.14,
+            "positive_ratio": 0.627,
+            "avg_symbols": 86.7,
+            "direction": 1
+          },
+          "reason": "方向正向"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": 0.9,
+            "rank_autocorr": -0.057,
+            "group_returns": [
+              0.0061,
+              0.0029,
+              0.0082,
+              0.0195,
+              0.0254
+            ]
+          },
+          "reason": "因子秩自相关 -0.06 < 0.1，换手过高"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：因子秩自相关 -0.06 < 0.1，换手过高"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ret_20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0811,
+            "icir": -0.408,
+            "t_stat": -3.13,
+            "positive_ratio": 0.322,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": -0.9,
+            "rank_autocorr": -0.08,
+            "group_returns": [
+              0.0225,
+              0.0123,
+              0.0109,
+              0.0114,
+              0.003
+            ]
+          },
+          "reason": "因子秩自相关 -0.08 < 0.1，换手过高"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：因子秩自相关 -0.08 < 0.1，换手过高"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "rev_20",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": 0.0811,
+            "icir": 0.408,
+            "t_stat": 3.13,
+            "positive_ratio": 0.678,
+            "avg_symbols": 86.4,
+            "direction": 1
+          },
+          "reason": "方向正向"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": 0.9,
+            "rank_autocorr": -0.08,
+            "group_returns": [
+              0.0028,
+              0.0113,
+              0.0109,
+              0.0134,
+              0.0226
+            ]
+          },
+          "reason": "因子秩自相关 -0.08 < 0.1，换手过高"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：因子秩自相关 -0.08 < 0.1，换手过高"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "max_ret_20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0878,
+            "icir": -0.401,
+            "t_stat": -3.08,
+            "positive_ratio": 0.407,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": -0.4,
+            "rank_autocorr": 0.339,
+            "group_returns": [
+              0.0098,
+              0.0176,
+              0.0165,
+              0.0131,
+              0.0035
+            ]
+          },
+          "reason": "IC 为负但分层单调性 -0.40，未达反向单调要求（≤ -0.6）"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：IC 为负但分层单调性 -0.40，未达反向单调要求（≤ -0.6）"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ma60",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G3",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 57,
+            "ic_mean": -0.0856,
+            "icir": -0.399,
+            "t_stat": -3.01,
+            "positive_ratio": 0.386,
+            "avg_symbols": 86.0,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "passed",
+          "metrics": {
+            "monotonicity": -0.9,
+            "rank_autocorr": 0.996,
+            "group_returns": [
+              0.02,
+              0.0167,
+              0.0124,
+              0.0139,
+              -0.0008
+            ]
+          },
+          "reason": "分层单调且换手可控"
+        },
+        {
+          "id": "G3",
+          "title": "归因层",
+          "status": "failed",
+          "metrics": {
+            "verdict": "exposure_skewed",
+            "periods": 57,
+            "benchmark": "hs300",
+            "long_short": {
+              "name": "多空腿（高减低）",
+              "alpha_annual": 0.2689,
+              "alpha_t": 2.81,
+              "beta": -0.427,
+              "beta_t": -3.46,
+              "r2": 0.134,
+              "mean_return_annual": 0.2551,
+              "beta_contribution_annual": -0.0139,
+              "obs": 57
+            },
+            "long_leg": {
+              "name": "多头腿（最高分组）",
+              "alpha_annual": 0.2346,
+              "alpha_t": 2.05,
+              "beta": 0.626,
+              "beta_t": 3.92,
+              "r2": 0.209,
+              "mean_return_annual": 0.255,
+              "beta_contribution_annual": 0.0204,
+              "obs": 57
+            }
+          },
+          "reason": "多空腿 β=-0.43（t=-3.5），分组带系统性暴露而非纯选股"
+        }
+      ],
+      "caveats": [
+        "多空腿 β 显著偏离 0：分组本身带系统性暴露"
+      ],
+      "summary": "G3 归因层未通过：多空腿 β=-0.43（t=-3.5），分组带系统性暴露而非纯选股"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "low_vol_20",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": 0.0993,
+            "icir": 0.399,
+            "t_stat": 3.06,
+            "positive_ratio": 0.61,
+            "avg_symbols": 86.4,
+            "direction": 1
+          },
+          "reason": "方向正向"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": 0.5,
+            "rank_autocorr": 0.559,
+            "group_returns": [
+              0.0011,
+              0.0143,
+              0.0179,
+              0.013,
+              0.0146
+            ]
+          },
+          "reason": "分层单调性 0.50 < 0.6"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：分层单调性 0.50 < 0.6"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "volatility_20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0985,
+            "icir": -0.394,
+            "t_stat": -3.03,
+            "positive_ratio": 0.39,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": 0.0,
+            "rank_autocorr": 0.565,
+            "group_returns": [
+              0.014,
+              0.0144,
+              0.0153,
+              0.0159,
+              0.0006
+            ]
+          },
+          "reason": "IC 为负但分层单调性 0.00，未达反向单调要求（≤ -0.6）"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：IC 为负但分层单调性 0.00，未达反向单调要求（≤ -0.6）"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "illiquidity",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G3",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": 0.0891,
+            "icir": 0.373,
+            "t_stat": 2.86,
+            "positive_ratio": 0.712,
+            "avg_symbols": 86.4,
+            "direction": 1
+          },
+          "reason": "方向正向"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "passed",
+          "metrics": {
+            "monotonicity": 0.9,
+            "rank_autocorr": 0.924,
+            "group_returns": [
+              0.0059,
+              0.0054,
+              0.0125,
+              0.0152,
+              0.022
+            ]
+          },
+          "reason": "分层单调且换手可控"
+        },
+        {
+          "id": "G3",
+          "title": "归因层",
+          "status": "failed",
+          "metrics": {
+            "verdict": "exposure_skewed",
+            "periods": 59,
+            "benchmark": "hs300",
+            "long_short": {
+              "name": "多空腿（高减低）",
+              "alpha_annual": 0.1972,
+              "alpha_t": 2.35,
+              "beta": -0.476,
+              "beta_t": -3.52,
+              "r2": 0.165,
+              "mean_return_annual": 0.1865,
+              "beta_contribution_annual": -0.0108,
+              "obs": 59
+            },
+            "long_leg": {
+              "name": "多头腿（最高分组）",
+              "alpha_annual": 0.262,
+              "alpha_t": 2.74,
+              "beta": 0.549,
+              "beta_t": 3.48,
+              "r2": 0.16,
+              "mean_return_annual": 0.2744,
+              "beta_contribution_annual": 0.0124,
+              "obs": 59
+            }
+          },
+          "reason": "多空腿 β=-0.48（t=-3.5），分组带系统性暴露而非纯选股"
+        }
+      ],
+      "caveats": [
+        "多空腿 β 显著偏离 0：分组本身带系统性暴露"
+      ],
+      "summary": "G3 归因层未通过：多空腿 β=-0.48（t=-3.5），分组带系统性暴露而非纯选股"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "amp_20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0829,
+            "icir": -0.357,
+            "t_stat": -2.74,
+            "positive_ratio": 0.322,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": -0.4,
+            "rank_autocorr": 0.489,
+            "group_returns": [
+              0.0162,
+              0.0129,
+              0.007,
+              0.0179,
+              0.0065
+            ]
+          },
+          "reason": "IC 为负但分层单调性 -0.40，未达反向单调要求（≤ -0.6）"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：IC 为负但分层单调性 -0.40，未达反向单调要求（≤ -0.6）"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "range_pos_120",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G3",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 57,
+            "ic_mean": -0.0718,
+            "icir": -0.346,
+            "t_stat": -2.61,
+            "positive_ratio": 0.333,
+            "avg_symbols": 86.0,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "passed",
+          "metrics": {
+            "monotonicity": -0.7,
+            "rank_autocorr": 0.602,
+            "group_returns": [
+              0.0162,
+              0.0154,
+              0.0173,
+              0.0107,
+              0.0028
+            ]
+          },
+          "reason": "分层单调且换手可控"
+        },
+        {
+          "id": "G3",
+          "title": "归因层",
+          "status": "failed",
+          "metrics": {
+            "verdict": "pure_beta",
+            "periods": 57,
+            "benchmark": "hs300",
+            "long_short": {
+              "name": "多空腿（高减低）",
+              "alpha_annual": 0.1456,
+              "alpha_t": 1.61,
+              "beta": -0.163,
+              "beta_t": -1.25,
+              "r2": 0.023,
+              "mean_return_annual": 0.1403,
+              "beta_contribution_annual": -0.0053,
+              "obs": 57
+            },
+            "long_leg": {
+              "name": "多头腿（最高分组）",
+              "alpha_annual": 0.1792,
+              "alpha_t": 1.96,
+              "beta": 0.731,
+              "beta_t": 5.12,
+              "r2": 0.318,
+              "mean_return_annual": 0.203,
+              "beta_contribution_annual": 0.0238,
+              "obs": 57
+            }
+          },
+          "reason": "多头腿 β=0.73、α 不显著（t=1.96）：收益只是市场暴露，换因子名不改本质"
+        }
+      ],
+      "caveats": [],
+      "summary": "G3 归因层未通过：多头腿 β=0.73、α 不显著（t=1.96）：收益只是市场暴露，换因子名不改本质"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "vol_expansion",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G2",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "passed",
+          "metrics": {
+            "periods": 57,
+            "ic_mean": -0.0517,
+            "icir": -0.336,
+            "t_stat": -2.54,
+            "positive_ratio": 0.298,
+            "avg_symbols": 86.0,
+            "direction": -1
+          },
+          "reason": "方向为负，须样本外复核后才可反向使用"
+        },
+        {
+          "id": "G2",
+          "title": "结构层",
+          "status": "failed",
+          "metrics": {
+            "monotonicity": -0.4,
+            "rank_autocorr": 0.173,
+            "group_returns": [
+              0.0096,
+              0.0191,
+              0.0171,
+              0.0149,
+              0.0018
+            ]
+          },
+          "reason": "IC 为负但分层单调性 -0.40，未达反向单调要求（≤ -0.6）"
+        }
+      ],
+      "caveats": [],
+      "summary": "G2 结构层未通过：IC 为负但分层单调性 -0.40，未达反向单调要求（≤ -0.6）"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "vol_ratio_5_20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0399,
+            "icir": -0.289,
+            "t_stat": -2.22,
+            "positive_ratio": 0.356,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.29 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.29 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "overnight_20",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 58,
+            "ic_mean": 0.0361,
+            "icir": 0.284,
+            "t_stat": 2.16,
+            "positive_ratio": 0.655,
+            "avg_symbols": 86.6,
+            "direction": 1
+          },
+          "reason": "|ICIR|=0.28 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.28 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "above_ma20_days",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 59,
+            "ic_mean": -0.0399,
+            "icir": -0.233,
+            "t_stat": -1.79,
+            "positive_ratio": 0.424,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.23 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.23 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "accel_smooth",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 58,
+            "ic_mean": -0.0415,
+            "icir": -0.205,
+            "t_stat": -1.56,
+            "positive_ratio": 0.397,
+            "avg_symbols": 86.5,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.20 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.20 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "close_to_high",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 54,
+            "ic_mean": -0.041,
+            "icir": -0.194,
+            "t_stat": -1.43,
+            "positive_ratio": 0.426,
+            "avg_symbols": 85.5,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.19 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.19 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "drawdown_60",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 58,
+            "ic_mean": -0.0207,
+            "icir": -0.104,
+            "t_stat": -0.79,
+            "positive_ratio": 0.448,
+            "avg_symbols": 86.4,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.10 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.10 < 0.3，预测能力不稳定"
+    }
+  ]
+}

@@ -1,0 +1,429 @@
+{
+  "panel_symbols": 48,
+  "start": "20230101",
+  "end": "20241231",
+  "horizon": 5,
+  "step": 5,
+  "results": [
+    {
+      "factor": "ma20",
+      "ic_mean": -0.0686,
+      "ic_std": 0.2429,
+      "icir": -0.283,
+      "t_stat": -2.71,
+      "positive_ratio": 0.37,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.004,
+        0.0038,
+        0.0007,
+        0.0025,
+        -0.0027
+      ],
+      "monotonicity": -0.9,
+      "passed": false,
+      "reason": "|ICIR|=0.28 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "close",
+      "ic_mean": -0.0609,
+      "ic_std": 0.2406,
+      "icir": -0.253,
+      "t_stat": -2.48,
+      "positive_ratio": 0.375,
+      "periods": 96,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.004,
+        0.0042,
+        0.0013,
+        0.0031,
+        -0.0015
+      ],
+      "monotonicity": -0.8,
+      "passed": false,
+      "reason": "|ICIR|=0.25 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "ma60",
+      "ic_mean": -0.0534,
+      "ic_std": 0.246,
+      "icir": -0.217,
+      "t_stat": -1.99,
+      "positive_ratio": 0.381,
+      "periods": 84,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0024,
+        0.0039,
+        0.0012,
+        0.0022,
+        -0.0018
+      ],
+      "monotonicity": -0.8,
+      "passed": false,
+      "reason": "|ICIR|=0.22 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "return_skew",
+      "ic_mean": -0.0351,
+      "ic_std": 0.1941,
+      "icir": -0.181,
+      "t_stat": -1.66,
+      "positive_ratio": 0.393,
+      "periods": 84,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0032,
+        0.0027,
+        -0.0018,
+        0.0022,
+        0.0021
+      ],
+      "monotonicity": -0.7,
+      "passed": false,
+      "reason": "|ICIR|=0.18 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "amount",
+      "ic_mean": -0.0338,
+      "ic_std": 0.1905,
+      "icir": -0.177,
+      "t_stat": -1.74,
+      "positive_ratio": 0.417,
+      "periods": 96,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0017,
+        0.0038,
+        0.0022,
+        0.0011,
+        0.0024
+      ],
+      "monotonicity": 0.0,
+      "passed": false,
+      "reason": "|ICIR|=0.18 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "amp_20",
+      "ic_mean": -0.047,
+      "ic_std": 0.2724,
+      "icir": -0.173,
+      "t_stat": -1.66,
+      "positive_ratio": 0.413,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0021,
+        0.0035,
+        0.0,
+        0.0002,
+        0.0028
+      ],
+      "monotonicity": -0.1,
+      "passed": false,
+      "reason": "|ICIR|=0.17 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "vol_price_corr",
+      "ic_mean": -0.0347,
+      "ic_std": 0.2023,
+      "icir": -0.171,
+      "t_stat": -1.64,
+      "positive_ratio": 0.413,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0022,
+        0.0011,
+        0.0026,
+        0.0003,
+        0.0025
+      ],
+      "monotonicity": 0.1,
+      "passed": false,
+      "reason": "|ICIR|=0.17 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "volatility_20",
+      "ic_mean": -0.0499,
+      "ic_std": 0.2957,
+      "icir": -0.169,
+      "t_stat": -1.62,
+      "positive_ratio": 0.446,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0033,
+        0.0014,
+        0.0018,
+        -0.001,
+        0.003
+      ],
+      "monotonicity": -0.3,
+      "passed": false,
+      "reason": "|ICIR|=0.17 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "ret_accel",
+      "ic_mean": 0.039,
+      "ic_std": 0.2351,
+      "icir": 0.166,
+      "t_stat": 1.61,
+      "positive_ratio": 0.574,
+      "periods": 94,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        -0.0009,
+        0.0008,
+        0.0028,
+        0.0011,
+        0.0049
+      ],
+      "monotonicity": 0.9,
+      "passed": false,
+      "reason": "|ICIR|=0.17 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "volume",
+      "ic_mean": 0.0332,
+      "ic_std": 0.2042,
+      "icir": 0.162,
+      "t_stat": 1.59,
+      "positive_ratio": 0.531,
+      "periods": 96,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0014,
+        -0.0001,
+        0.0019,
+        0.002,
+        0.0065
+      ],
+      "monotonicity": 0.9,
+      "passed": false,
+      "reason": "|ICIR|=0.16 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "ret_5",
+      "ic_mean": 0.0357,
+      "ic_std": 0.2468,
+      "icir": 0.145,
+      "t_stat": 1.41,
+      "positive_ratio": 0.547,
+      "periods": 95,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        -0.0013,
+        0.001,
+        0.0015,
+        0.0046,
+        0.0048
+      ],
+      "monotonicity": 1.0,
+      "passed": false,
+      "reason": "|ICIR|=0.14 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "updown_vol_ratio",
+      "ic_mean": -0.0255,
+      "ic_std": 0.1951,
+      "icir": -0.131,
+      "t_stat": -1.25,
+      "positive_ratio": 0.424,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0012,
+        0.0018,
+        0.0033,
+        -0.0007,
+        0.003
+      ],
+      "monotonicity": 0.2,
+      "passed": false,
+      "reason": "|ICIR|=0.13 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "ret_60",
+      "ic_mean": -0.0328,
+      "ic_std": 0.2967,
+      "icir": -0.111,
+      "t_stat": -1.01,
+      "positive_ratio": 0.393,
+      "periods": 84,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0016,
+        0.0028,
+        0.001,
+        -0.0003,
+        0.0031
+      ],
+      "monotonicity": 0.1,
+      "passed": false,
+      "reason": "|ICIR|=0.11 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "turnover_stability",
+      "ic_mean": -0.0204,
+      "ic_std": 0.1979,
+      "icir": -0.103,
+      "t_stat": -0.99,
+      "positive_ratio": 0.467,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0043,
+        0.002,
+        -0.0001,
+        0.002,
+        0.0003
+      ],
+      "monotonicity": -0.5,
+      "passed": false,
+      "reason": "|ICIR|=0.10 < 0.3，预测能力不稳定"
+    },
+    {
+      "factor": "vol_contraction",
+      "ic_mean": -0.013,
+      "ic_std": 0.1739,
+      "icir": -0.075,
+      "t_stat": -0.69,
+      "positive_ratio": 0.476,
+      "periods": 84,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0015,
+        0.0018,
+        0.0019,
+        0.0017,
+        0.0013
+      ],
+      "monotonicity": -0.3,
+      "passed": false,
+      "reason": "|IC|=0.013 < 0.02，区分度不足"
+    },
+    {
+      "factor": "vol_ratio_5_20",
+      "ic_mean": 0.012,
+      "ic_std": 0.1843,
+      "icir": 0.065,
+      "t_stat": 0.62,
+      "positive_ratio": 0.554,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0018,
+        -0.0005,
+        -0.0,
+        0.0025,
+        0.0053
+      ],
+      "monotonicity": 0.7,
+      "passed": false,
+      "reason": "|IC|=0.012 < 0.02，区分度不足"
+    },
+    {
+      "factor": "ret_20",
+      "ic_mean": 0.0058,
+      "ic_std": 0.2427,
+      "icir": 0.024,
+      "t_stat": 0.23,
+      "positive_ratio": 0.533,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        -0.0002,
+        0.0005,
+        0.0028,
+        0.0013,
+        0.0046
+      ],
+      "monotonicity": 0.9,
+      "passed": false,
+      "reason": "|IC|=0.006 < 0.02，区分度不足"
+    },
+    {
+      "factor": "above_ma20_days",
+      "ic_mean": -0.0047,
+      "ic_std": 0.2192,
+      "icir": -0.021,
+      "t_stat": -0.21,
+      "positive_ratio": 0.489,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0023,
+        0.0004,
+        0.0019,
+        0.0033,
+        0.0009
+      ],
+      "monotonicity": 0.0,
+      "passed": false,
+      "reason": "|IC|=0.005 < 0.02，区分度不足"
+    },
+    {
+      "factor": "price_efficiency",
+      "ic_mean": 0.0026,
+      "ic_std": 0.1657,
+      "icir": 0.016,
+      "t_stat": 0.15,
+      "positive_ratio": 0.467,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0011,
+        0.0024,
+        0.0013,
+        0.0017,
+        0.0023
+      ],
+      "monotonicity": 0.4,
+      "passed": false,
+      "reason": "|IC|=0.003 < 0.02，区分度不足"
+    },
+    {
+      "factor": "drawdown_recovery",
+      "ic_mean": -0.0037,
+      "ic_std": 0.2739,
+      "icir": -0.014,
+      "t_stat": -0.13,
+      "positive_ratio": 0.476,
+      "periods": 84,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        -0.0001,
+        0.0035,
+        0.0009,
+        0.0018,
+        0.0022
+      ],
+      "monotonicity": 0.4,
+      "passed": false,
+      "reason": "|IC|=0.004 < 0.02，区分度不足"
+    },
+    {
+      "factor": "dist_to_ma20",
+      "ic_mean": 0.0006,
+      "ic_std": 0.2358,
+      "icir": 0.002,
+      "t_stat": 0.02,
+      "positive_ratio": 0.478,
+      "periods": 92,
+      "avg_symbols": 48.0,
+      "group_returns": [
+        0.0002,
+        -0.0006,
+        0.0028,
+        0.0046,
+        0.0019
+      ],
+      "monotonicity": 0.6,
+      "passed": false,
+      "reason": "|IC|=0.001 < 0.02，区分度不足"
+    }
+  ]
+}

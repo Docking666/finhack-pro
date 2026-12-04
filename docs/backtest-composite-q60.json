@@ -1,0 +1,186 @@
+{
+  "spec": {
+    "components": [
+      "amount-",
+      "max_ret_20-",
+      "rev_20+"
+    ]
+  },
+  "panel_symbols": 4422,
+  "top_n": 50,
+  "slippage": 0.003,
+  "min_amount": 20000000.0,
+  "rebalance_days": 60,
+  "ic": {
+    "name": "defensive_combo",
+    "components": [
+      "amount-",
+      "max_ret_20-",
+      "rev_20+"
+    ],
+    "ic_mean": 0.1379,
+    "ic_std": 0.1685,
+    "icir": 0.818,
+    "t_stat": 6.28,
+    "positive_ratio": 0.814,
+    "periods": 59,
+    "avg_symbols": 4042.0,
+    "note": ""
+  },
+  "backtest": {
+    "initial": 1000000.0,
+    "final": 1471948.66,
+    "total_return": 0.4719,
+    "annual_return": 0.0837,
+    "volatility": 0.1984,
+    "sharpe": 0.505,
+    "max_drawdown": -0.3337,
+    "trades": 1533,
+    "turnover_annual": 3.07,
+    "total_cost": 128781.43,
+    "cost_ratio_of_initial": 0.1288,
+    "universe_size": 4422,
+    "days": 1212,
+    "benchmark_return": -0.0523,
+    "excess_return": 0.5243,
+    "alpha_annual": 0.0957,
+    "beta": 0.558
+  },
+  "backtest_detail": {
+    "metrics": {
+      "initial": 1000000.0,
+      "final": 1471948.66,
+      "total_return": 0.4719,
+      "annual_return": 0.0837,
+      "volatility": 0.1984,
+      "sharpe": 0.505,
+      "max_drawdown": -0.3337,
+      "trades": 1533,
+      "turnover_annual": 3.07,
+      "total_cost": 128781.43,
+      "cost_ratio_of_initial": 0.1288,
+      "universe_size": 4422,
+      "days": 1212,
+      "benchmark_return": -0.0523,
+      "excess_return": 0.5243,
+      "alpha_annual": 0.0957,
+      "beta": 0.558
+    },
+    "trade_count": 1533,
+    "rebalance_count": 20,
+    "equity_head": {
+      "2020-01-02": 1000000.0,
+      "2020-01-03": 1000000.0,
+      "2020-01-06": 1000000.0
+    },
+    "equity_tail": {
+      "2024-12-27": 1492572.66,
+      "2024-12-30": 1492696.66,
+      "2024-12-31": 1471948.66
+    },
+    "rebalance_log": [
+      {
+        "date": "2023-12-18",
+        "target_count": 50,
+        "top3": [
+          "603713",
+          "301162",
+          "000056"
+        ],
+        "equity": 1263378.82,
+        "holdings": 45
+      },
+      {
+        "date": "2024-03-20",
+        "target_count": 50,
+        "top3": [
+          "603958",
+          "002726",
+          "600039"
+        ],
+        "equity": 1229455.88,
+        "holdings": 42
+      },
+      {
+        "date": "2024-06-20",
+        "target_count": 50,
+        "top3": [
+          "000506",
+          "603566",
+          "000908"
+        ],
+        "equity": 1188169.17,
+        "holdings": 42
+      },
+      {
+        "date": "2024-09-12",
+        "target_count": 50,
+        "top3": [
+          "301151",
+          "000906",
+          "603693"
+        ],
+        "equity": 1200288.17,
+        "holdings": 33
+      },
+      {
+        "date": "2024-12-16",
+        "target_count": 50,
+        "top3": [
+          "002387",
+          "600416",
+          "300374"
+        ],
+        "equity": 1527366.06,
+        "holdings": 36
+      }
+    ],
+    "trades_sample": [
+      {
+        "date": "2020-04-07",
+        "symbol": "600860",
+        "side": "buy",
+        "shares": 6000,
+        "price": 3.22,
+        "amount": 19320.0,
+        "cost": 62.96
+      },
+      {
+        "date": "2020-04-07",
+        "symbol": "600579",
+        "side": "buy",
+        "shares": 2800,
+        "price": 6.82,
+        "amount": 19096.0,
+        "cost": 62.29
+      },
+      {
+        "date": "2020-04-07",
+        "symbol": "000509",
+        "side": "buy",
+        "shares": 12900,
+        "price": 1.51,
+        "amount": 19479.0,
+        "cost": 63.44
+      },
+      {
+        "date": "2020-04-07",
+        "symbol": "600933",
+        "side": "buy",
+        "shares": 2200,
+        "price": 8.59,
+        "amount": 18898.0,
+        "cost": 61.69
+      },
+      {
+        "date": "2020-04-07",
+        "symbol": "300261",
+        "side": "buy",
+        "shares": 5000,
+        "price": 3.86,
+        "amount": 19300.0,
+        "cost": 62.9
+      }
+    ]
+  }
+}

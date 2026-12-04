@@ -895,8 +895,125 @@ fn finhack_pyo3(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(calculate_max_drawdown, m)?)?;
     m.add_function(wrap_pyfunction!(calculate_sharpe_ratio, m)?)?;
     m.add_function(wrap_pyfunction!(backtest_ma_constrained, m)?)?;
+    m.add_function(wrap_pyfunction!(rank_ic_series, m)?)?;
 
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
 
     Ok(())
+}
+
+// ============================================================================
+// 横截面 Rank IC（因子研究的真正热点）
+// ============================================================================
+//
+// 为什么放这里：Python 侧逐期取值 + scipy/pandas 秩相关的成本是
+// O(期数 × 标的数) 次跨界调用，实测 400 只 × 59 期要 10.6 秒。
+// 矩阵化后瓶颈变成"每期对 4000+ 个值排序"，这一步是纯计算，
+// 适合放进 Rust 并用 Rayon 按期并行 —— 同时用 allow_threads 释放 GIL，
+// 让 Python 主线程在等待期间还能干别的。
+
+/// 平均秩（并列取平均），1-based。NaN 不应传入（调用方先过滤）。
+fn avg_ranks(v: &[f64]) -> Vec<f64> {
+    let n = v.len();
+    let mut idx: Vec<usize> = (0..n).collect();
+    idx.sort_by(|&a, &b| v[a].partial_cmp(&v[b]).unwrap_or(std::cmp::Ordering::Equal));
+
+    let mut ranks = vec![0.0f64; n];
+    let mut i = 0usize;
+    while i < n {
+        let mut j = i;
+        while j + 1 < n && (v[idx[j + 1]] - v[idx[i]]).abs() < 1e-12 {
+            j += 1;
+        }
+        let avg = ((i + j) as f64) / 2.0 + 1.0;
+        for &k in idx.iter().take(j + 1).skip(i) {
+            ranks[k] = avg;
+        }
+        i = j + 1;
+    }
+    ranks
+}
+
+/// Spearman = 秩的 Pearson。方差为 0 时返回 None（该期无区分度）。
+fn spearman(x: &[f64], y: &[f64]) -> Option<f64> {
+    if x.len() != y.len() || x.len() < 3 {
+        return None;
+    }
+    let rx = avg_ranks(x);
+    let ry = avg_ranks(y);
+    let n = rx.len() as f64;
+    let mx: f64 = rx.iter().sum::<f64>() / n;
+    let my: f64 = ry.iter().sum::<f64>() / n;
+    let mut cov = 0.0;
+    let mut vx = 0.0;
+    let mut vy = 0.0;
+    for i in 0..rx.len() {
+        let dx = rx[i] - mx;
+        let dy = ry[i] - my;
+        cov += dx * dy;
+        vx += dx * dx;
+        vy += dy * dy;
+    }
+    if vx <= 0.0 || vy <= 0.0 {
+        return None;
+    }
+    Some(cov / (vx * vy).sqrt())
+}
+
+/// 逐期横截面 Rank IC。
+///
+/// - ``factor`` / ``forward_return``：形状均为 ``(dates, symbols)`` 的二维数组，NaN 允许
+/// - ``step``：采样间隔（与调仓频率一致，避免重叠窗口自相关）
+/// - ``min_count``：单期最少有效标的数，不足则跳过该期
+///
+/// 返回每期的 IC 值（跳过无效期，因此长度 ≤ ceil(dates/step)）。
+#[pyfunction]
+#[pyo3(signature = (factor, forward_return, step=1, min_count=30))]
+fn rank_ic_series<'py>(
+    py: Python<'py>,
+    factor: numpy::PyReadonlyArray2<'py, f64>,
+    forward_return: numpy::PyReadonlyArray2<'py, f64>,
+    step: usize,
+    min_count: usize,
+) -> PyResult<Vec<f64>> {
+    let f = factor.as_array();
+    let r = forward_return.as_array();
+    let (t, s) = f.dim();
+    if r.dim() != (t, s) {
+        return Err(PyValueError::new_err(format!(
+            "形状不一致: factor=({t},{s}) forward_return={:?}",
+            r.dim()
+        )));
+    }
+    let fv: Vec<f64> = f.iter().copied().collect();
+    let rv: Vec<f64> = r.iter().copied().collect();
+    let stride = step.max(1);
+    let need = min_count.max(3);
+
+    // 释放 GIL：排序是长任务，不释放会让 Python 侧线程全部卡住
+    // Rayon 的 ParallelIterator 不支持 StepBy，先收集采样下标再并行
+    let sampled: Vec<usize> = (0..t).step_by(stride).collect();
+    let ics = py.allow_threads(move || {
+        sampled
+            .into_par_iter()
+            .filter_map(|i| {
+                let base = i * s;
+                let mut x: Vec<f64> = Vec::with_capacity(s);
+                let mut y: Vec<f64> = Vec::with_capacity(s);
+                for j in 0..s {
+                    let a = fv[base + j];
+                    let b = rv[base + j];
+                    if a.is_finite() && b.is_finite() {
+                        x.push(a);
+                        y.push(b);
+                    }
+                }
+                if x.len() < need {
+                    return None;
+                }
+                spearman(&x, &y)
+            })
+            .collect::<Vec<f64>>()
+    });
+    Ok(ics)
 }

@@ -1,0 +1,937 @@
+{
+  "schema_version": "1.0",
+  "panel_symbols": 48,
+  "start": "20230101",
+  "end": "20241231",
+  "horizon": 5,
+  "step": 5,
+  "passed": 0,
+  "total": 25,
+  "reports": [
+    {
+      "schema_version": "1.0",
+      "factor": "ma20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0701,
+            "icir": -0.282,
+            "t_stat": -2.71,
+            "positive_ratio": 0.38,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.28 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.28 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "close",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 96,
+            "ic_mean": -0.0633,
+            "icir": -0.255,
+            "t_stat": -2.5,
+            "positive_ratio": 0.396,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.26 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.26 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ma60",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 84,
+            "ic_mean": -0.0567,
+            "icir": -0.224,
+            "t_stat": -2.06,
+            "positive_ratio": 0.381,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.22 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.22 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "amount",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 96,
+            "ic_mean": -0.0374,
+            "icir": -0.2,
+            "t_stat": -1.96,
+            "positive_ratio": 0.417,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.20 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.20 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "vol_price_corr",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0391,
+            "icir": -0.196,
+            "t_stat": -1.88,
+            "positive_ratio": 0.435,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.20 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.20 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "amp_20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0487,
+            "icir": -0.184,
+            "t_stat": -1.77,
+            "positive_ratio": 0.37,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.18 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.18 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ret_accel",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 94,
+            "ic_mean": 0.0405,
+            "icir": 0.173,
+            "t_stat": 1.68,
+            "positive_ratio": 0.585,
+            "avg_symbols": 48.0,
+            "direction": 1
+          },
+          "reason": "|ICIR|=0.17 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.17 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "volatility_20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0475,
+            "icir": -0.165,
+            "t_stat": -1.58,
+            "positive_ratio": 0.457,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.16 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.16 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "volume",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 96,
+            "ic_mean": 0.0308,
+            "icir": 0.153,
+            "t_stat": 1.5,
+            "positive_ratio": 0.5,
+            "avg_symbols": 48.0,
+            "direction": 1
+          },
+          "reason": "|ICIR|=0.15 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.15 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "updown_vol_ratio",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0297,
+            "icir": -0.153,
+            "t_stat": -1.46,
+            "positive_ratio": 0.424,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.15 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.15 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "illiquidity",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": 0.0237,
+            "icir": 0.152,
+            "t_stat": 1.46,
+            "positive_ratio": 0.609,
+            "avg_symbols": 48.0,
+            "direction": 1
+          },
+          "reason": "|ICIR|=0.15 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.15 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ret_5",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 95,
+            "ic_mean": 0.0353,
+            "icir": 0.151,
+            "t_stat": 1.47,
+            "positive_ratio": 0.558,
+            "avg_symbols": 48.0,
+            "direction": 1
+          },
+          "reason": "|ICIR|=0.15 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.15 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "short_reversal",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 95,
+            "ic_mean": -0.0353,
+            "icir": -0.151,
+            "t_stat": -1.47,
+            "positive_ratio": 0.442,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.15 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.15 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "intraday_reversal",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 95,
+            "ic_mean": -0.0322,
+            "icir": -0.137,
+            "t_stat": -1.33,
+            "positive_ratio": 0.453,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.14 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.14 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "return_skew",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 84,
+            "ic_mean": -0.0258,
+            "icir": -0.137,
+            "t_stat": -1.26,
+            "positive_ratio": 0.405,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.14 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.14 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "vol_contraction",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 84,
+            "ic_mean": -0.0176,
+            "icir": -0.106,
+            "t_stat": -0.97,
+            "positive_ratio": 0.417,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|IC|=0.018 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.018 < 0.02，区分度不足"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "turnover_stability",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0199,
+            "icir": -0.101,
+            "t_stat": -0.97,
+            "positive_ratio": 0.478,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|IC|=0.020 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.020 < 0.02，区分度不足"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ret_60",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 84,
+            "ic_mean": -0.0267,
+            "icir": -0.092,
+            "t_stat": -0.85,
+            "positive_ratio": 0.417,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|ICIR|=0.09 < 0.3，预测能力不稳定"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|ICIR|=0.09 < 0.3，预测能力不稳定"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "vol_ratio_5_20",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": 0.0138,
+            "icir": 0.075,
+            "t_stat": 0.72,
+            "positive_ratio": 0.576,
+            "avg_symbols": 48.0,
+            "direction": 1
+          },
+          "reason": "|IC|=0.014 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.014 < 0.02，区分度不足"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "above_ma20_days",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0126,
+            "icir": -0.058,
+            "t_stat": -0.55,
+            "positive_ratio": 0.446,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|IC|=0.013 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.013 < 0.02，区分度不足"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "price_efficiency",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0084,
+            "icir": -0.054,
+            "t_stat": -0.52,
+            "positive_ratio": 0.446,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|IC|=0.008 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.008 < 0.02，区分度不足"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "ret_20",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": 0.0047,
+            "icir": 0.02,
+            "t_stat": 0.19,
+            "positive_ratio": 0.511,
+            "avg_symbols": 48.0,
+            "direction": 1
+          },
+          "reason": "|IC|=0.005 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.005 < 0.02，区分度不足"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "vol_adj_momentum",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": 0.0031,
+            "icir": 0.013,
+            "t_stat": 0.12,
+            "positive_ratio": 0.478,
+            "avg_symbols": 48.0,
+            "direction": 1
+          },
+          "reason": "|IC|=0.003 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.003 < 0.02，区分度不足"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "drawdown_recovery",
+      "verdict": "fail",
+      "direction": 1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 84,
+            "ic_mean": 0.0004,
+            "icir": 0.002,
+            "t_stat": 0.01,
+            "positive_ratio": 0.464,
+            "avg_symbols": 48.0,
+            "direction": 1
+          },
+          "reason": "|IC|=0.000 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.000 < 0.02，区分度不足"
+    },
+    {
+      "schema_version": "1.0",
+      "factor": "dist_to_ma20",
+      "verdict": "fail",
+      "direction": -1,
+      "failed_at": "G1",
+      "gates": [
+        {
+          "id": "G0",
+          "title": "自洽性",
+          "status": "passed",
+          "metrics": {
+            "deterministic": true,
+            "isolated": true,
+            "checked_symbols": 5
+          },
+          "reason": "确定性 / 隔离性均通过"
+        },
+        {
+          "id": "G1",
+          "title": "统计层",
+          "status": "failed",
+          "metrics": {
+            "periods": 92,
+            "ic_mean": -0.0003,
+            "icir": -0.001,
+            "t_stat": -0.01,
+            "positive_ratio": 0.489,
+            "avg_symbols": 48.0,
+            "direction": -1
+          },
+          "reason": "|IC|=0.000 < 0.02，区分度不足"
+        }
+      ],
+      "caveats": [],
+      "summary": "G1 统计层未通过：|IC|=0.000 < 0.02，区分度不足"
+    }
+  ]
+}

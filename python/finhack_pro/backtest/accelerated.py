@@ -652,7 +652,14 @@ class RustCoreBridge:
         
         # 日志总结
         if not self._pyo3_available and not self._http_available:
-            logger.debug("[RustBridge] Rust 不可用，使用 Python 回退")
+            # 用 WARNING 而不是 DEBUG：降级到纯 Python 会让回测慢一个数量级，
+            # 但结果看起来完全正常。历史教训是 DEBUG 级日志没人看，
+            # 于是"Rust 架构"在文档里存在、在运行时不存在的状态能持续很久。
+            logger.warning(
+                "[RustBridge] Rust 两条路径均不可用（PyO3 未编译 / HTTP 桥未启动），"
+                "已降级到纯 Python 回退路径。全量回测会慢约一个数量级；"
+                "需要加速请先 maturin 构建 finhack_pyo3 或启动 finhack-bridge"
+            )
     
     @property
     def is_rust_available(self) -> bool:

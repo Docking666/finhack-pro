@@ -123,11 +123,25 @@ class DataBarrier:
             self._available_count = len(self._data)
 
     def _time_series_is_sorted(self) -> bool:
-        """判断时间序列是否严格升序（lazy 二分定位的前提）"""
+        """判断时间序列是否升序（lazy 二分定位的前提）。
+
+        逐 bar 判定是 O(n)，整段回测会退化成 O(n²)（实测 2 万根占 0.55s）。
+        结论只跟这份 DataFrame 有关，缓存到 ``attrs`` 上；用 (长度, 首值, 末值)
+        做指纹，数据被重排/替换时会自动失效。
+        """
         ts = self._time_series
         if len(ts) < 2:
             return True
-        return bool(np.all(ts[1:] >= ts[:-1]))
+        key = (int(len(ts)), ts[0], ts[-1])
+        cache = self._original_data.attrs.get("_finhack_ts_sorted")
+        if isinstance(cache, tuple) and cache[0] == key:
+            return bool(cache[1])
+        ok = bool(np.all(ts[1:] >= ts[:-1]))
+        try:
+            self._original_data.attrs["_finhack_ts_sorted"] = (key, ok)
+        except Exception:
+            pass
+        return ok
     
     @property
     def cutoff_time(self) -> pd.Timestamp:

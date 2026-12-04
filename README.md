@@ -173,6 +173,41 @@ FinHack Pro 是一个面向A股市场的多智能体量化交易系统，采用 
 
 ---
 
+## MCP 服务端（智能体操控入口）
+
+FinHack Pro 内置 MCP 服务端（`finhack_pro.mcp.server`），让 AI 智能体通过 stdio
+直接查询与操控：9 个工具覆盖因子/策略/行情/仓库查询、触发回测、生成因子（同步 IC/IR）、
+沙箱执行代码、改配置。
+
+- **stdio 传输**：无网络监听，零网络暴露面
+- **工具分级**：读操作与回测/生成因子直接执行；**执行代码/改配置必须显式 `confirm=true`**
+- **密钥不可改**：MCP 拒绝修改 api_key/token 等字段
+- **操作审计**：所有调用写 `data/mcp_audit.jsonl`
+
+```bash
+pip install "mcp>=2.0"
+python -m finhack_pro.mcp.server       # stdio 模式（由客户端拉起，非手动运行）
+```
+
+WorkBuddy `~/.workbuddy/mcp.json` 接入：
+
+```json
+{
+  "mcpServers": {
+    "finhack-pro": {
+      "command": "C:/Python313/python.exe",
+      "args": ["-m", "finhack_pro.mcp.server"],
+      "env": {"PYTHONPATH": "C:/Users/Quark/WorkBuddy/finhack-src/python"}
+    }
+  }
+}
+```
+
+配置后需在客户端连接器页点"信任"。完整工具清单、安全边界与故障排查见
+`docs/MCP_SERVER.md`。
+
+---
+
 ## 核心特性
 
 ### 智能体系统
@@ -455,30 +490,62 @@ result = ScreenEngine(reg).screen(market_data, spec)
 ### 因子有效性检验 (`screening/factor_eval.py`)
 
 因子在进入综合打分之前，必须先回答「它到底有没有区分度」。这里提供量化研究里
-最低标准的三个检验：
+最低标准的检验（完整的四关设计与阈值说明见 `docs/FACTOR_EVAL.md`）：
 
 | 指标 | 含义 | 门槛（默认） |
 |---|---|---|
 | Rank IC | 每个调仓日横截面 Spearman（因子值 vs 未来 h 日收益） | \|IC\| ≥ 0.02 |
 | ICIR | `mean(IC)/std(IC)`，衡量预测能力的**稳定性** | \|ICIR\| ≥ 0.3 |
-| 分层单调性 | 按因子值分 5 组，组均收益的秩相关 | ≥ 0 |
+| t 值 | IC 序列的显著性（关卡层启用） | \|t\| ≥ 2 |
+| 分层单调性 | 按因子值分 5 组，组均收益的秩相关 | ≥ 0.6（方向须与 IC 一致） |
+| 换手代理 | 相邻调仓日因子秩的自相关 | ≥ 0.1（越低换手越高） |
+| 自洽性 | 确定性（两次同值）+ 隔离性（不被别处调用污染） | 必须通过 |
 
 ```bash
 python scripts/eval_factors.py --limit 300 --horizon 5 --step 5
+# 四关报告（G0 自洽 / G1 统计 / G2 结构 / G3 归因），可选 --benchmark hs300.csv
+python scripts/research_factors.py --gates --out gates.json
 ```
 
 判定规则（任何一条不满足即"未通过"，未通过的因子不应进入权重）：
 
 - 有效期数 < `min_periods`（默认 20）→ 样本不足，不下结论
-- `IC < 0` → 因子方向反了，需取反后重测，**不能直接用于打分**
-- 分层单调性为负 → 极端分位被少数异常值主导
+- `IC < 0` → 标 `direction=-1`，**不自动取反**：样本内翻符号等于偷看答案，
+  必须样本外复核后才可反向使用
+- 分层单调性方向与 IC 相反 → 关系非单调（或有异常值主导）
+- 因子秩自相关过低 → 换手太高，扣完成本后大概率归零
+- 同一输入两次结果不同 → 不可复现（随机数 / 时间戳 / 全局可变状态）
 
 三道前视防线：因子只用 `df[date ≤ t]`（`compute` 取最后一根 bar 的约定天然满足）；
 未来收益 `close[t+h]/close[t]` **不含 t 当日**；按 `step` 抽样避免重叠窗口导致
 IC 序列自相关、t 值虚高。
 
+### 因子层归因 (`screening/factor_attribution.py`)
+
+IC 只回答"排序有没有用"，不回答"这钱是不是市场白送的"。归因把两者拆开：
+`r − r_f = α + β·(r_m − r_f) + ε`，Newey-West 修正标准误（因子收益序列有自相关，
+普通 OLS 会把 t 吹高）。**多头腿**看 `β≈1 且 α 不显著`＝纯 β 包装；
+**多空腿**的 α 才是纯横截面选股能力。缺基准时返回 `available=False` 并写明原因，
+不回退到"标的自身"——那会让 β≡1、α≡0，比不报更糟。
+
+### 关卡报告 (`screening/gates.py`)
+
+`run_gates` 把四关串起来，输出带 `schema_version` 的 `GateReport`：
+第几关淘汰、关键数字、方向告警都可直接落盘。研究脚本、Web、MCP 三处共用同一口径，
+避免"报告里通过、页面上不通过"。注意 `GateReport.verdict` 与
+`FactorEvaluator.passed` 口径**故意不同**：前者判"是否值得进下一关"（负 IC 给
+pass + 方向告警），后者判"能否直接正向打分"（负 IC 一律不过）。
+
+
 > 现状提示：`screening/` 的综合打分权重（0.4/0.3/0.2/0.1）仍是经验值。
 > 跑 `eval_factors.py` 之后，应当只把通过检验的因子纳入权重，并按其 IC 大小分配。
+>
+> **实证结论（2026-12，见 `docs/FACTOR_RESEARCH.md`）**：用在线 MCP 面板
+> （48 只蓝筹 × 2 年 / 5 年）检验了 12 个候选因子 + 13 个内置因子，
+> **无一通过 ICIR≥0.3 门槛**。2 年样本上看似有信号的 `ret_accel` 在 5 年样本消失；
+> 内置 `ma20`/`close` 等甚至呈负 IC（高价蓝筹跑输）。因此未向注册表添加任何新因子，
+> 现有经验权重视为**启发式规则**而非经检验的 alpha 模型。可用
+> `python scripts/research_factors.py` 复现（含速率限制处理，不绕过访问控制）。
 
 ### 全市场选股漏斗 (`screening/funnel.py`)
 
@@ -545,8 +612,12 @@ python scripts/import_free_stockdb.py import --start 2000-01-01 --workers 4
 
 ```dotenv
 # 仓库根 .env（已被 .gitignore 忽略，不入库）
-FINHACK_DATA__DATA_ROOT=E:/finhack/finhack-data
+# 选剩余空间最大的非系统盘；全量 A 股行情入库约需 30G
+FINHACK_DATA__DATA_ROOT=D:/finhack/finhack-data
 ```
+
+> 上游 `free-stockdb` 的 26G 数据目录**不要跟着搬** —— stockdb 程序自身记着
+> 原路径，搬动会导致它找不到库。只迁「写入侧」（warehouse / cache / duckdb）。
 
 | 派生路径 | 用途 |
 |---|---|
@@ -557,7 +628,7 @@ FINHACK_DATA__DATA_ROOT=E:/finhack/finhack-data
 `config.py::_apply_data_root` 是**唯一**路径解析点；`require_data_root()`
 在未配置时直接报错，不静默回退。WebUI、采集脚本、同步脚本读同一份配置。
 本机 free-stockdb 上游数据目录 `E:/finhack/free-stockdb/stockdb/` 与上述
-派生目录分开存放，互不覆盖。
+派生目录分开存放，互不覆盖（上游只读，仓库可写）。
 
 ### DuckDB 查询层 (`data/duckdb_store.py`)
 
@@ -1892,6 +1963,7 @@ push/PR → Lint → Type Check → Test (3.10/3.11/3.12) → Coverage Report
 
 | 版本 | 主要变更 |
 |------|----------|
+| 未发布 | 因子生成同步 IC/IR 检验（在线 MCP 面板 + 内存缓存 + 沙箱执行），独立因子复检接口，FinHack Pro MCP 服务端（stdio / 9 工具 / 分级确认 / 审计），在线因子实证研究（`docs/FACTOR_RESEARCH.md`）；因子筛查四关（G0 自洽 / G1 统计 / G2 结构 / G3 归因）+ 因子层 α/β 归因 + 统一 `GateReport`（`docs/FACTOR_EVAL.md`），数据落点迁至 D 盘 |
 | **v2.5.0** | 回测可信度护栏（真指数基准 / 小样本告警 / 盈亏比口径修复 / 信号计数），Web 端策略参数行内修改指引，桌面端打包前硬校验与 CI 产物路径统一 |
 | v2.4.0 | 数据源模式切换（api/local/online）、在线 MCP 可选源、幸存者偏差名单级修正、PIT 选股漏斗、因子 IC/ICIR 检验、桌面端 Electron P0（安全边界/单实例/端口顺延/日志） |
 | **v2.3.3** | per-Agent 独立 LLM 配置（多模型/多 Key）、多空辩论实现、三层上下文架构、步骤级断点恢复、思维链 CoT 传递、OrcaRouter 服务商预置、WebUI run_id/resume 支持 |
@@ -2591,6 +2663,14 @@ AI输出:   完整的Python策略类代码，包含参数配置、入场/出场�
 - 支持A股/港股/美股市场
 - 支持短线/中线/长线风格
 - 自动代码验证和语法检查
+
+> **因子生成即检验（2026-12）**：因子生成后默认同步计算 **Rank IC / ICIR / t 值 /
+> 分层单调性**（在线 MCP 面板，48 只蓝筹 × 2 年，带内存缓存避免重复消耗额度），
+> 结果直接展示在生成卡片上，未通过会明确标注。可用 `evaluate=false` 关闭。
+> 独立复检入口 `POST /api/strategy/factors/evaluate` 可对任意因子代码复测。
+> 注意：实测 25 个候选/内置因子**无一通过 ICIR≥0.3**（见 `docs/FACTOR_RESEARCH.md`），
+> 所以这个数字大概率难看 —— 这是诚实的检验，不是 bug。系统提示已禁止生成代码用
+> `0` 表示"数据不足"（会污染 IC），必须返回 `None`。
 
 ### 策略模板库
 

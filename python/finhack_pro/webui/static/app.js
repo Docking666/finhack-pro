@@ -3177,7 +3177,14 @@ function workshopPage() {
 
                 if (resp.success) {
                     this.factorResult = resp.data;
-                    window.__alpineApp.showToast('因子生成成功', 'success');
+                    const v = resp.data.evaluation && resp.data.evaluation.verdict;
+                    if (v === 'passed') {
+                        window.__alpineApp.showToast('因子生成成功 · IC 检验通过', 'success');
+                    } else if (v === 'failed') {
+                        window.__alpineApp.showToast('因子已生成，但未通过 IC 检验（见下方结果）', 'warning');
+                    } else {
+                        window.__alpineApp.showToast('因子生成成功', 'success');
+                    }
                 }
             } catch (e) {
                 window.__alpineApp.showToast('因子生成失败: ' + e.message, 'error');

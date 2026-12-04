@@ -1,0 +1,184 @@
+{
+  "spec": {
+    "components": [
+      "amount-",
+      "max_ret_20-",
+      "rev_20+"
+    ]
+  },
+  "panel_symbols": 4422,
+  "top_n": 50,
+  "rebalance_days": 20,
+  "ic": {
+    "name": "defensive_combo",
+    "components": [
+      "amount-",
+      "max_ret_20-",
+      "rev_20+"
+    ],
+    "ic_mean": 0.1379,
+    "ic_std": 0.1685,
+    "icir": 0.818,
+    "t_stat": 6.28,
+    "positive_ratio": 0.814,
+    "periods": 59,
+    "avg_symbols": 4042.0,
+    "note": ""
+  },
+  "backtest": {
+    "initial": 1000000.0,
+    "final": 2288929.28,
+    "total_return": 1.2889,
+    "annual_return": 0.1879,
+    "volatility": 0.2471,
+    "sharpe": 0.822,
+    "max_drawdown": -0.3152,
+    "trades": 5908,
+    "turnover_annual": 11.69,
+    "total_cost": 230255.89,
+    "cost_ratio_of_initial": 0.2303,
+    "universe_size": 4422,
+    "days": 1212,
+    "benchmark_return": -0.0523,
+    "excess_return": 1.3413,
+    "alpha_annual": 0.1972,
+    "beta": 0.726
+  },
+  "backtest_detail": {
+    "metrics": {
+      "initial": 1000000.0,
+      "final": 2288929.28,
+      "total_return": 1.2889,
+      "annual_return": 0.1879,
+      "volatility": 0.2471,
+      "sharpe": 0.822,
+      "max_drawdown": -0.3152,
+      "trades": 5908,
+      "turnover_annual": 11.69,
+      "total_cost": 230255.89,
+      "cost_ratio_of_initial": 0.2303,
+      "universe_size": 4422,
+      "days": 1212,
+      "benchmark_return": -0.0523,
+      "excess_return": 1.3413,
+      "alpha_annual": 0.1972,
+      "beta": 0.726
+    },
+    "trade_count": 5908,
+    "rebalance_count": 60,
+    "equity_head": {
+      "2020-01-02": 1000000.0,
+      "2020-01-03": 1000000.0,
+      "2020-01-06": 1000000.0
+    },
+    "equity_tail": {
+      "2024-12-27": 2330673.28,
+      "2024-12-30": 2330379.28,
+      "2024-12-31": 2288929.28
+    },
+    "rebalance_log": [
+      {
+        "date": "2024-08-15",
+        "target_count": 50,
+        "top3": [
+          "603665",
+          "301487",
+          "603291"
+        ],
+        "equity": 1504007.81,
+        "holdings": 50
+      },
+      {
+        "date": "2024-09-12",
+        "target_count": 50,
+        "top3": [
+          "301151",
+          "000906",
+          "603693"
+        ],
+        "equity": 1469860.78,
+        "holdings": 50
+      },
+      {
+        "date": "2024-10-21",
+        "target_count": 50,
+        "top3": [
+          "002656",
+          "002425",
+          "002168"
+        ],
+        "equity": 1814498.37,
+        "holdings": 50
+      },
+      {
+        "date": "2024-11-18",
+        "target_count": 50,
+        "top3": [
+          "300865",
+          "002488",
+          "301197"
+        ],
+        "equity": 2251652.0,
+        "holdings": 50
+      },
+      {
+        "date": "2024-12-16",
+        "target_count": 50,
+        "top3": [
+          "002387",
+          "600416",
+          "300374"
+        ],
+        "equity": 2382334.33,
+        "holdings": 53
+      }
+    ],
+    "trades_sample": [
+      {
+        "date": "2020-02-10",
+        "symbol": "300787",
+        "side": "buy",
+        "shares": 1400,
+        "price": 13.59,
+        "amount": 19026.0,
+        "cost": 24.03
+      },
+      {
+        "date": "2020-02-10",
+        "symbol": "300013",
+        "side": "buy",
+        "shares": 3700,
+        "price": 5.19,
+        "amount": 19203.0,
+        "cost": 24.2
+      },
+      {
+        "date": "2020-02-10",
+        "symbol": "600734",
+        "side": "buy",
+        "shares": 9900,
+        "price": 1.97,
+        "amount": 19503.0,
+        "cost": 24.5
+      },
+      {
+        "date": "2020-02-10",
+        "symbol": "603536",
+        "side": "buy",
+        "shares": 2100,
+        "price": 9.2,
+        "amount": 19320.0,
+        "cost": 24.32
+      },
+      {
+        "date": "2020-02-10",
+        "symbol": "603399",
+        "side": "buy",
+        "shares": 2400,
+        "price": 8.11,
+        "amount": 19464.0,
+        "cost": 24.46
+      }
+    ]
+  }
+}

@@ -31,11 +31,25 @@ from finhack_pro.screening.compiler import (
     ConditionCompiler,
     chat_fn_from_llm_client,
 )
+from finhack_pro.screening.composite import (
+    CompositeResult,
+    CompositeSpec,
+    composite_scores,
+    evaluate_composite,
+)
 from finhack_pro.screening.engine import ScreenEngine, ScreenHit, ScreenResult
+from finhack_pro.screening.factor_attribution import (
+    AttributionConfig,
+    AttributionResult,
+    LegStats,
+    attribute_factor,
+)
 from finhack_pro.screening.factor_eval import (
+    DecayResult,
     FactorEvalConfig,
     FactorEvalResult,
     FactorEvaluator,
+    factor_correlation,
 )
 from finhack_pro.screening.factors import (
     FactorFn,
@@ -50,6 +64,15 @@ from finhack_pro.screening.funnel import (
     FunnelReport,
     StageResult,
     StockFunnel,
+)
+from finhack_pro.screening.gates import (
+    SCHEMA_VERSION,
+    Gate,
+    GateConfig,
+    GateReport,
+    dump_reports,
+    run_gates,
+    run_gates_batch,
 )
 from finhack_pro.screening.spec import (
     ALL_OPS,
@@ -89,8 +112,28 @@ __all__ = [
     "FunnelReport",
     "StageResult",
     "FinalSelectFn",
-    # 因子有效性检验（IC / ICIR / 分层）
+    # 因子有效性检验（IC / ICIR / 分层 / 自洽 / 衰减）
     "FactorEvaluator",
     "FactorEvalConfig",
     "FactorEvalResult",
+    "DecayResult",
+    "factor_correlation",
+    # 因子层归因（α / β）
+    "attribute_factor",
+    "AttributionConfig",
+    "AttributionResult",
+    "LegStats",
+    # 筛查关卡（G0 → G3）
+    "run_gates",
+    "run_gates_batch",
+    "dump_reports",
+    "GateConfig",
+    "Gate",
+    "GateReport",
+    "SCHEMA_VERSION",
+    # 多因子合成打分
+    "CompositeSpec",
+    "CompositeResult",
+    "composite_scores",
+    "evaluate_composite",
 ]

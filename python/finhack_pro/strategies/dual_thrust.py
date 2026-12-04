@@ -179,15 +179,13 @@ class DualThrustStrategy(BaseStrategy):
         if not history:
             return
 
-        highs = np.array([bar.high for bar in history])
-        lows = np.array([bar.low for bar in history])
-        closes = np.array([bar.close for bar in history])
-
-        # 计算N1和N2
-        hh = np.max(highs)  # 最高价的最大值
-        ll = np.min(lows)  # 最低价的最小值
-        hc = np.max(closes)  # 收盘价的最大值
-        lc = np.min(closes)  # 收盘价的最小值
+        # 窗口只有 lookback+1 个元素（默认 21），用内建 max/min 直接扫生成器，
+        # 比「建 3 个 numpy 数组再做 4 次归约」快一倍多（实测 50k 根省约 1 秒）。
+        # 元素少时 numpy 的数组构造开销远大于它省下的计算。
+        hh = max(bar.high for bar in history)   # 最高价的最大值
+        ll = min(bar.low for bar in history)    # 最低价的最小值
+        hc = max(bar.close for bar in history)  # 收盘价的最大值
+        lc = min(bar.close for bar in history)  # 收盘价的最小值
 
         n1 = hh - lc
         n2 = hc - ll

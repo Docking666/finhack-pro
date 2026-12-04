@@ -40,6 +40,9 @@ xlsxwriter>=3.1.0
 qrcode>=7.4
 Pillow>=10.0.0
 
+# MCP 服务端（可选，智能体接入才需要）
+# mcp>=2.0
+
 # 开发依赖 (可选)
 pytest>=7.0
 pytest-asyncio>=0.21
